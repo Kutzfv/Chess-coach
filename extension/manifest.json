@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "Chess Coach: review this game",
+  "version": "1.0.0",
+  "description": "Adds a \"Review this game\" button to your finished Chess.com games and sends them to the Chess Coach app running on your own computer.",
+  "minimum_chrome_version": "110",
+  "icons": { "16": "icons/icon16.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "permissions": ["storage"],
+  "host_permissions": ["http://127.0.0.1:8765/*"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": ["https://www.chess.com/*"],
+      "js": ["lib.js", "content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": { "default_title": "Chess Coach", "default_popup": "popup.html" }
+}

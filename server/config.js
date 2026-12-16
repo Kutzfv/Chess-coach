@@ -38,7 +38,6 @@ export const DEFAULT_SETTINGS = {
   aiModelOverride: '', // empty = use the model recommended for the mode
   aiIdleMinutes: 1,
   paused: false,
-  extensionAuto: false,
   dailyGoalMinutes: 10,
 };
 

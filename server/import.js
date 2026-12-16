@@ -158,7 +158,7 @@ export async function syncChessCom({ full = false } = {}) {
  * Being in the archive proves the game is finished (live games are never listed there).
  */
 export async function findFinishedChessComGame(gameUrl) {
-  const m = /chess\.com\/(?:[a-z]{2}\/)?game\/(live|daily)\/(\d+)/i.exec(gameUrl || '');
+  const m = /chess\.com\/(?:[a-z]{2}\/)?game\/(live|daily)\/([\w-]+)/i.exec(gameUrl || '');
   if (!m) throw new ImportError('badurl', 'That does not look like a Chess.com game link.');
   const { username } = getSettings();
   if (!username) throw new ImportError('nouser', 'Add your Chess.com username in the app Settings first.');

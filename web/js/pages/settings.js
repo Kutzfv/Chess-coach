@@ -24,6 +24,10 @@ export default async function render(view) {
       <section class="panel stack"><h2>Reviews and practice</h2>
         <label class="row spread"><span>Review new games automatically after a sync<br><span class="dim" style="font-size:13px">Stockfish works quietly in the background, using about half your CPU cores.</span></span><span class="toggle"><input type="checkbox" id="autoAnalyze" ${s.autoAnalyze ? 'checked' : ''}><i></i></span></label>
         <label class="field">Daily practice goal<select class="input" id="dailyGoalMinutes">${[5, 10, 15, 20].map((m) => html`<option value="${m}" ${s.dailyGoalMinutes === m ? 'selected' : ''}>${m} minutes</option>`)}</select></label></section>
+      <section class="panel stack"><h2>Chrome extension</h2>
+        <p class="muted" style="margin:0">Adds a "Review this game" button to finished games on Chess.com. It talks only to this app on your computer.</p>
+        <ol class="muted" style="margin:0;padding-left:20px;display:grid;gap:6px;font-size:14.5px"><li>In Chrome, open <code>chrome://extensions</code> and switch on <b>Developer mode</b> (top right).</li><li>Press <b>Load unpacked</b> and choose this folder:<br><code>${info.extensionDir}</code></li><li>Open a finished game on Chess.com and look for the gold button at the bottom right.</li></ol>
+        <p class="dim" style="margin:0;font-size:13px">The extension has an optional switch (click its icon) to review automatically when your game ends. Chess Coach never helps during a live game: a game is only accepted once Chess.com has saved it as finished.</p></section>
       <div class="row"><button class="btn primary" id="save">Save settings</button></div>
     </div>`);
   const hw = await api.get('/api/hardware').catch(() => null);

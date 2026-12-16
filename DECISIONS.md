@@ -47,3 +47,9 @@ Choices made while building overnight (no questions were possible). Newest at th
 - The "never run Qwen and Stockfish at once" rule is enforced by one lock (`server/gate.js`). The AI lock is held only while Ollama is generating; tools such as Stockfish run between generations. A background review first asks Ollama to unload the model. Memory use is also freed after 1 idle minute.
 - Downloads: the browser shows the model and size and asks first; the server refuses `/api/ai/pull` without `confirm: true`.
 - Recommended mode: 16+ GB and 6+ cores is Full, but only with a dedicated graphics card or 24+ GB (the 8B model on CPU alone is slow); 8+ GB and 4+ cores is Standard; anything smaller is Lite. Full is still the default setting if hardware cannot be checked, as requested.
+
+## Chrome extension
+- The extension never analyses or decides anything. It sends the game's address to the app, and the app only accepts it if the game is in the public Chess.com archive for your username, which only contains finished games. That is the guarantee behind "finished games only"; the page markers are only used to check sooner in auto mode.
+- Content script matches all of `www.chess.com/*` (not just game URLs) because Chess.com switches pages without reloading; it only reads the address and does nothing on non-game pages. It uses a shadow DOM so Chess.com's styles cannot break the button and the button cannot break the page.
+- All network calls go through the service worker, so the web page can never read the app's answers. The app allows the `chrome-extension://` origin on `/api/extension/*` only, and still requires the `X-ChessCoach` header. Any installed Chrome extension could call these two endpoints; the worst it can do is import your own finished games.
+- The auto-review setting lives in the extension (Chrome's synced storage), not in the app.

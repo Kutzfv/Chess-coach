@@ -82,13 +82,17 @@ export function createApp() {
       res.status(e instanceof ImportError ? 502 : 500).json({ error: e.message, code: e.code });
     }
   });
-  app.get('/api/import/status', (req, res) => res.json({ syncing: isSyncing(), lastSync: getKV('lastSync'), gamesDir: GAMES_DIR }));
+  app.get('/api/import/status', (req, res) => res.json({ syncing: isSyncing(), lastSync: getKV('lastSync'), gamesDir: GAMES_DIR, extensionDir: path.join(ROOT, 'extension') }));
 
   // ---- Browser extension (finished games only; being in the archive proves it)
-  app.get('/api/extension/hello', (req, res) => res.json({ ok: true, app: 'chess-coach', settings: { extensionAuto: getSettings().extensionAuto } }));
+  app.get('/api/extension/hello', (req, res) => res.json({ ok: true, app: 'chess-coach' }));
+  const misses = new Map();   // game id -> time of the last "not in the archive yet" answer, so polling does not hammer Chess.com
   app.post('/api/extension/review', async (req, res) => {
     try {
+      const key = /\/game\/(?:live|daily)\/([\w-]+)/.exec(String(req.body?.url || ''))?.[1];
+      if (key && Date.now() - (misses.get(key) || 0) < 20000) return res.status(202).json({ status: 'pending', message: 'This game is not in your Chess.com archive yet. It may still be in progress, or Chess.com is still saving it. Try again in a minute.' });
       const found = await findFinishedChessComGame(req.body?.url);
+      if (!found && key) misses.set(key, Date.now());
       if (!found) return res.status(202).json({ status: 'pending', message: 'This game is not in your Chess.com archive yet. It may still be in progress, or Chess.com is still saving it. Try again in a minute.' });
       if (found.isNew) app.locals.afterImport?.([found.id]);
       res.json({ status: 'ok', id: found.id, isNew: found.isNew, reviewUrl: `http://${HOST}:${PORT}/#/review/${found.id}` });

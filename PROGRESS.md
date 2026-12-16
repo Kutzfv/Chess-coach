@@ -49,3 +49,21 @@ Untested: the profile is tuned on one real account (about 37 reviewed games). Th
 - ✅ 94 automated tests, including a fake Ollama server that scripts tool calls and checks the whole loop, the lock ordering, the tool cap, move verification, unload and download progress
 - 🟡 **Not tested with real Qwen.** The sandbox cannot run Ollama, so the full loop is tested against a fake Ollama that behaves like the documented API. Please try it for real: whether `qwen3:1.7b` calls the tools reliably is the biggest unknown. If it answers without tools you will see a warning under the answer, and Full mode (`qwen3:8b`) is much better at this
 - 🟡 Not tested: model downloads over a real connection; hardware detection on Windows (PowerShell query for the graphics card)
+
+## Phase 6 — Chrome extension
+- ✅ Manifest V3 extension in `extension/` (permissions: `storage` only; host access: only `http://127.0.0.1:8765`; content script on `www.chess.com` pages only reads the page address)
+- ✅ "Review this game" button on `chess.com/game/live|daily/<id>` and `analysis/game/...` pages (also after Chess.com changes page without reloading). Click: the game is looked up in your public archive, saved to the `games` folder (Windows-safe name), and the review opens in a new tab
+- ✅ Finished games only: the app accepts a game only after it appears in your Chess.com archive, so a live game gets the message "not finished or not saved yet"
+- ✅ Optional auto-review when a game ends (popup switch, off by default). Quick checks start when the page shows a game-over marker, otherwise it checks once a minute
+- ✅ Clear message when the app is not running; popup shows whether it is
+- ✅ Loaded the real extension in Chromium (headless, via Playwright) against the real app: button appears on a (faked) Chess.com game page, clicking opens the review at `#/review/N`, the "not finished" message works, SPA navigation works, auto mode opens the review by itself, and the "app is not running" message shows
+- ✅ Server rules tested: the extension origin may only use `/api/extension/*`; other websites are blocked everywhere; repeated checks for an unfinished game hit Chess.com at most once per 20 s
+- 🟡 **Not tested on the real chess.com website** (the sandbox cannot open it): the page address patterns and the "game over" markers (`.game-over-modal-container` and similar) are my best guess and Chess.com can change them. If the button does not appear, or auto mode does not fire at game end, tell me what the page looks like and I can fix the selectors. The button itself still works on any game page because the app decides what is finished
+- 🟡 Old games in your account use UUID-style ids in their links. The extension and the app accept both numeric and UUID ids, but I could not check which form Chess.com shows in the address bar for your current games
+
+## Summary of what has not been tested (needs your PC)
+1. `START-CHESS-COACH.bat` on Windows (written carefully, but I cannot run batch files here)
+2. Real Qwen through Ollama (the whole chat loop is tested against a fake Ollama only)
+3. The extension on the real chess.com website
+4. Native `stockfish.exe` auto-detection; Windows hardware detection; Windows file watching and file names
+5. Whether drill difficulty and the profile's thresholds feel right for a 200-500 player

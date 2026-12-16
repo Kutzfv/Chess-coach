@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Chess Coach</title>
+<style>
+  :root { color-scheme: dark; } body { margin: 0; width: 320px; padding: 16px; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: #0c1a16; color: #e4e6dc; }
+  h1 { font-size: 17px; margin: 0 0 10px; color: #f2eee1; } p { margin: 8px 0; color: #a1b4aa; }
+  .status { display: flex; gap: 8px; align-items: center; padding: 10px 12px; border-radius: 10px; background: #122320; border: 1px solid #25403a; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: #7a9186; flex: none; } .on .dot { background: #5fd7a3; } .off .dot { background: #ff6b6b; }
+  label { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-top: 14px; cursor: pointer; } input[type=checkbox] { width: 18px; height: 18px; accent-color: #e3b65b; }
+  a.btn { display: block; margin-top: 14px; text-align: center; padding: 10px; border-radius: 10px; background: #e3b65b; color: #1d1604; font-weight: 700; text-decoration: none; }
+  small { color: #7a9186; display: block; margin-top: 10px; }
+</style></head>
+<body>
+  <h1>Chess Coach</h1>
+  <div class="status" id="status"><span class="dot"></span><span id="stext">Checking…</span></div>
+  <label><span>Review automatically when my game ends<small style="margin:2px 0 0">Off by default. Only finished games are ever reviewed.</small></span><input type="checkbox" id="auto"></label>
+  <a class="btn" id="open" href="http://127.0.0.1:8765/" target="_blank" rel="noopener">Open Chess Coach</a>
+  <small>On a Chess.com game page, use the "Review this game" button at the bottom right.</small>
+  <script src="popup.js"></script>
+</body></html>
