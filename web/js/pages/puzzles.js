@@ -24,7 +24,7 @@ export default function render(view, bandKey) {
 
   let alive = true, P = null, queued = null, chess = null, step = 0, hintLevel = 0, hintTexts = [], lastMove = null, busy = false, over = false;
   let solved = 0, row = 0, run = 0;
-  const fetchNext = () => api.get(`/api/puzzles/next?band=${encodeURIComponent(band ? band.key : 'any')}`);
+  const fetchNext = () => api.post('/api/puzzles/next', { band: band ? band.key : 'any' });
   const side = () => P.orientation;
   const board = createBoard($('#tboard'), { orientation: 'white', animation: state.settings.pieceAnimation, onMove: (m) => attempt(m.from + m.to + (m.promotion || '')) });
   const keyNext = (e) => { if ((e.key === 'Enter' || e.key === ' ') && over && !/^(INPUT|TEXTAREA|BUTTON)$/.test(e.target.tagName)) { e.preventDefault(); next(); } };

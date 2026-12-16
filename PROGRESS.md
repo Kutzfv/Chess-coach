@@ -88,7 +88,13 @@ Done and tested on the real Windows PC (Node v26.15.0): `scripts/build-puzzle-ba
 - ✅ New test: a band that is used up starts over (7 puzzle tests now).
 - Not tested: the same handler fix on the old "session" screen by hand (it is the same two-line change; its screen was not clicked through).
 
-**Phase 2 (unused code, POST for next puzzle, README Node note) and Phase 3 (Windows test cleanup):** see below as they are finished.
+**Phase 2 — done and tested:**
+- ✅ Removed the unused `/api/puzzles/bands` route, `bankStatus()` and the unused `rating`/`fen` fields of the answer check.
+- ✅ "Next puzzle" is now `POST /api/puzzles/next` (it records the puzzle as seen, so it needs the `X-ChessCoach` header like every other write). Checked in the real app: puzzles load, Show me and Next work, 3 requests for load + two prefetches.
+- ✅ README says refreshing the bank needs Node 22.15+.
+- ✅ New HTTP-level test (8 puzzle tests now): the routes answer, "next" is refused without the header, the old GET address no longer works, bad ids get a 400. I added it because my own edit briefly broke `server/routes.js` (a `//` comment swallowed the rest of a line) and no test loaded that file; I caught it by starting the real app, and the new test would now catch it.
+
+**Phase 3 (Windows test cleanup):** see below once finished.
 
 ## Summary of what has not been tested (needs your PC)
 1. `START-CHESS-COACH.bat` on Windows (written carefully, but I cannot run batch files here)

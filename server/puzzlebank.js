@@ -43,8 +43,6 @@ function replay(p, n) {
 }
 const stepsIn = (p) => Math.ceil((p.moves.length - 1) / 2);   // how many moves you must find
 
-export function bankStatus() { const { bands } = load(); return BANDS.map((b) => ({ ...b, max: b.max === Infinity ? null : b.max, count: bands[b.key]?.length || 0 })); }
-
 /** Next puzzle for a band ('any' = surprise me). Never repeats until the band has been used up. */
 export function nextPuzzle(band) {
   const { bands } = load();
@@ -69,7 +67,7 @@ export function checkMove(id, step, uci) {
   if (!correct) return { correct: false };
   const replyUci = c.isCheckmate() ? null : p.moves[2 + 2 * step] || null;
   let reply = null; if (replyUci) { try { reply = { uci: replyUci, san: c.move(uciOf(replyUci)).san }; } catch { reply = null; } }
-  return { correct: true, san: mv.san, reply, done: !reply, fen: c.fen(), rating: p.rating, tags: !reply ? tags(p.themes).map((t) => THEMES[t][0]) : undefined };
+  return { correct: true, san: mv.san, reply, done: !reply, tags: !reply ? tags(p.themes).map((t) => THEMES[t][0]) : undefined };
 }
 
 /** Hints get more specific: 1 = the idea, 2 = which piece to move. After that you can press "Show me". */

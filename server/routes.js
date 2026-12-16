@@ -12,7 +12,7 @@ import { rebuildProfile, getProfile, patchItem, addMemory, recordAdvice, backupN
 import { run } from './db.js';
 import { loadDrills, puzzlesFromGame, answerPuzzle, buildSession, trainingSummary, DRILL_THEMES } from './training.js';
 import { dashboard } from './stats.js';
-import { bankStatus, nextPuzzle, checkMove, hintFor, solutionFrom } from './puzzlebank.js';
+import { nextPuzzle, checkMove, hintFor, solutionFrom } from './puzzlebank.js';
 import { aiStatus, ask, unloadModel, startPull, pullState, history as chatHistory, clearHistory, activeModel } from './ai.js';
 import { hardwareReport } from './hardware.js';
 loadDrills();
@@ -103,8 +103,8 @@ export function registerRoutes(app) {
     if (!r) return res.status(404).json({ error: 'That puzzle no longer exists.' }); res.json(r);
   });
   // Endless puzzles (Lichess puzzle bank). Answers are checked here so the browser never sees them early.
-  app.get('/api/puzzles/bands', (req, res) => res.json(bankStatus()));
-  app.get('/api/puzzles/next', (req, res) => { const p = nextPuzzle(String(req.query.band || 'any')); p ? res.json(p) : res.status(404).json({ error: 'The puzzle bank is missing. Run: node scripts/build-puzzle-bank.js (see README).' }); });
+  // next puzzle is a POST because it records the puzzle as seen (every write needs the X-ChessCoach header)
+  app.post('/api/puzzles/next', (req, res) => { const p = nextPuzzle(String(req.body?.band || 'any')); p ? res.json(p) : res.status(404).json({ error: 'The puzzle bank is missing. Run: node scripts/build-puzzle-bank.js (see README).' }); });
   app.post('/api/puzzles/check', (req, res) => { const b = req.body || {}; const r = checkMove(b.id, Number(b.step), b.move); r ? res.json(r) : res.status(400).json({ error: 'Unknown puzzle or move.' }); });
   app.post('/api/puzzles/hint', (req, res) => { const b = req.body || {}; const r = hintFor(b.id, Number(b.step), Number(b.level) || 1); r ? res.json(r) : res.status(400).json({ error: 'Unknown puzzle.' }); });
   app.post('/api/puzzles/solution', (req, res) => { const b = req.body || {}; const r = solutionFrom(b.id, Number(b.step)); r ? res.json(r) : res.status(400).json({ error: 'Unknown puzzle.' }); });

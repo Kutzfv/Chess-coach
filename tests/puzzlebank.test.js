@@ -7,16 +7,17 @@ import { Chess } from 'chess.js';
 
 const home = fs.mkdtempSync(path.join(os.tmpdir(), 'cc-pb-'));
 process.env.CHESSCOACH_HOME = home;
-const { nextPuzzle, checkMove, hintFor, solutionFrom, bankStatus } = await import('../server/puzzlebank.js');
+const { nextPuzzle, checkMove, hintFor, solutionFrom } = await import('../server/puzzlebank.js');
+const { BANDS } = await import('../shared/puzzlebands.js');
 const { db } = await import('../server/db.js');
 const bank = JSON.parse(fs.readFileSync(new URL('../static-data/puzzle-bank.json', import.meta.url), 'utf8')).bands;
 
 test.after(() => { try { db.close(); } catch { /* already closed */ } fs.rmSync(home, { recursive: true, force: true, maxRetries: 5 }); });
 
 test('every band has puzzles with a rating inside the band', () => {
-  for (const b of bankStatus()) {
-    assert.ok(b.count >= 1000, `${b.label} has ${b.count}`);
-    for (const r of bank[b.key]) assert.ok(r[3] >= b.min && r[3] < (b.max ?? Infinity), `${r[0]} rated ${r[3]} is outside ${b.label}`);
+  for (const b of BANDS) {
+    assert.ok(bank[b.key].length >= 1000, `${b.label} has ${bank[b.key].length}`);
+    for (const r of bank[b.key]) assert.ok(r[3] >= b.min && r[3] < b.max, `${r[0]} rated ${r[3]} is outside ${b.label}`);
   }
 });
 
@@ -66,4 +67,22 @@ test('hints get more specific, and the solution lists every remaining move', () 
   const h2 = hintFor(row[0], 0, 2); assert.equal(h2.last, true); assert.match(h2.text, new RegExp(m[1].slice(0, 2)));
   const s = solutionFrom(row[0], 0); assert.equal(s.moves.length, m.length - 1); assert.equal(s.moves[0].uci, m[1]);
   assert.equal(hintFor('nope', 0, 1), null);
+});
+
+test('the puzzle web routes work, and "next puzzle" needs the write header', async () => {
+  const http = await import('node:http');
+  const { createApp } = await import('../server/app.js');
+  const srv = await new Promise((r) => { const s = http.createServer(createApp()).listen(0, '127.0.0.1', () => r(s)); });
+  try {
+    const url = (p) => `http://127.0.0.1:${srv.address().port}${p}`;
+    const post = (p, body, headers = { 'X-ChessCoach': '1' }) => fetch(url(p), { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) });
+    const r = await post('/api/puzzles/next', { band: 'b4' }); assert.equal(r.status, 200);
+    const p = await r.json(); assert.equal(p.band, 'b4'); assert.equal(p.solution, undefined);
+    assert.equal((await post('/api/puzzles/next', { band: 'b4' }, {})).status, 403, 'refused without the X-ChessCoach header');
+    assert.notEqual((await fetch(url('/api/puzzles/next?band=b4'))).status, 200, 'the old GET address no longer hands out puzzles');
+    assert.equal((await post('/api/puzzles/check', { id: p.id, step: 0, move: 'a1a1' })).status, 200);
+    assert.equal((await post('/api/puzzles/hint', { id: p.id, step: 0, level: 1 })).status, 200);
+    assert.equal((await post('/api/puzzles/solution', { id: p.id, step: 0 })).status, 200);
+    assert.equal((await post('/api/puzzles/check', { id: 'nope', step: 0, move: 'a1a1' })).status, 400);
+  } finally { srv.close(); }
 });

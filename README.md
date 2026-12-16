@@ -120,4 +120,4 @@ If you have the native `stockfish.exe` (from <https://stockfishchess.org/downloa
 
 Chess Coach is GPL-3.0-or-later. It includes Stockfish (GPL-3), chessground and its piece set (GPL-3, from Lichess), `chess.js` (BSD) and the Bricolage Grotesque and Instrument Sans fonts (SIL OFL). The endless puzzles are a sample of the Lichess puzzle database, which is public domain (CC0). It does not use Chess.com artwork or branding.
 
-To refresh the puzzle bank (optional): download `lichess_db_puzzle.csv.zst` from <https://database.lichess.org/#puzzles> (about 300 MB), then run `node scripts/build-puzzle-bank.js path\to\lichess_db_puzzle.csv.zst`.
+To refresh the puzzle bank (optional): download `lichess_db_puzzle.csv.zst` from <https://database.lichess.org/#puzzles> (about 300 MB), then run (needs Node.js 22.15 or newer) `node scripts/build-puzzle-bank.js path\to\lichess_db_puzzle.csv.zst`.
