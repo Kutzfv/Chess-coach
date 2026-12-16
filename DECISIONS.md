@@ -62,3 +62,5 @@ Choices made while building overnight (no questions were possible). Newest at th
 - **The mode is chosen with the same hardware rules the app uses** (`server/hardware.js`, via `scripts/install-helper.js`), so the installer and the first-run screen agree. The installer saves the choice and the first-run screen keeps it (`modeChosen`).
 - **The model download uses `ollama pull`** with up to three tries (it resumes). If it fails the app still installs and Ask Coach offers the same download later.
 - **Uninstaller** runs from a copy in TEMP so the app folder is not in use. It removes shortcuts and program files, keeps personal data unless you type DELETE, and leaves Node.js and Ollama alone because other programs may use them.
+- **Earlier run carried over once.** If you already ran `START-CHESS-COACH.bat` from the extracted folder, the installer copies that folder's `data`, `games` and `backups` into the install folder the first time (only when the install folder has no database yet) and leaves the originals alone.
+- **Copied files are unblocked** (`Unblock-File`) so the Desktop icon does not show a security warning every launch.

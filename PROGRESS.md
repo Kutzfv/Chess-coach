@@ -67,7 +67,9 @@ Done: `INSTALL-CHESS-COACH.bat` + `scripts/install.ps1` (Node.js, copy to `%LOCA
 
 Tested here (Linux, PowerShell 7): the script parses; the whole flow ran for Lite and for Standard against a fake `ollama` and a fake Ollama server (copy, npm install, helper calls, mode saved, existing files in `games/` kept). The shortcut step fails on Linux because there is no Desktop or Windows shell object, so it was not exercised.
 
-NOT tested (needs a real Windows PC): winget and MSI installs of Node.js, the Ollama download and signature check, `robocopy`, creating the `.lnk` shortcuts, running under Windows PowerShell 5.1, the uninstaller, and a real `ollama pull`.
+Also tested: the app's full test suite (107 tests) and a server start pass under Node v26.15.0, the current LTS that winget would install (`node:sqlite` still works). Bringing over games from an earlier `START-CHESS-COACH.bat` run was tested on Linux with a stand-in file.
+
+NOT tested (needs a real Windows PC): winget and MSI installs of Node.js, the Ollama download and signature check, `robocopy`, creating the `.lnk` shortcuts, clearing the downloaded-file mark with `Unblock-File`, running under Windows PowerShell 5.1, the uninstaller, and a real `ollama pull`.
 
 ## Summary of what has not been tested (needs your PC)
 1. `START-CHESS-COACH.bat` on Windows (written carefully, but I cannot run batch files here)

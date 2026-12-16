@@ -105,6 +105,21 @@ function Copy-App {
   & robocopy @roboArgs | Out-Null
   if ($LASTEXITCODE -ge 8) { Stop-Install "Copying the app failed (robocopy code $LASTEXITCODE)." "Make sure there is free space on drive $($InstallDir.Substring(0,1)): and run the installer again." }
   $global:LASTEXITCODE = 0
+
+  # Files from an internet ZIP carry a "downloaded from the internet" mark that makes Windows
+  # show a security warning each time START-CHESS-COACH.bat is opened. Clear it on our copy.
+  if ($env:OS -eq 'Windows_NT') { Get-ChildItem $InstallDir -Recurse -File -ErrorAction SilentlyContinue | Unblock-File -ErrorAction SilentlyContinue }
+
+  # If you already ran START-CHESS-COACH.bat from the downloaded folder, bring that history along
+  # (once, and only if the installed app has none yet). The originals are left where they are.
+  $oldDb = Join-Path $Source 'data\coach.db'
+  if ((Test-Path $oldDb) -and -not (Test-Path (Join-Path $InstallDir 'data\coach.db'))) {
+    foreach ($d in @('data', 'games', 'backups')) {
+      $from = Join-Path $Source $d
+      if (Test-Path $from) { New-Item -ItemType Directory -Force -Path (Join-Path $InstallDir $d) | Out-Null; Copy-Item (Join-Path $from '*') (Join-Path $InstallDir $d) -Recurse -Force }
+    }
+    Say 'Brought over the games and notes from your earlier run.'
+  }
 }
 
 function Find-Ollama {
