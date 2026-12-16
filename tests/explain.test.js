@@ -6,7 +6,7 @@ import path from 'node:path';
 
 const home = fs.mkdtempSync(path.join(os.tmpdir(), 'cc-ex-'));
 process.env.CHESSCOACH_HOME = home;
-const { setSettings } = await import('../server/db.js');
+const { setSettings, db } = await import('../server/db.js');
 const { importPgnText } = await import('../server/import.js');
 const { engine } = await import('../server/engine.js');
 const { analyzeGame, getReview } = await import('../server/analysis.js');
@@ -40,4 +40,5 @@ test('lessons always include a true "did well" and a practice suggestion', async
   const R = await review('Bob', 'Zed', '0-1', '1. e4 e5 2. Qh5 Nc6 3. Qxe5+ Nxe5 0-1');
   assert.ok(R.summary.lessons.did_well.length > 10); assert.ok(R.summary.lessons.practice.length > 10); assert.ok(R.summary.lessons.lessons.length >= 1);
 });
-test.after(() => { engine.shutdown(); fs.rmSync(home, { recursive: true, force: true }); });
+// Windows cannot delete a database file that is still open, so close it first.
+test.after(() => { engine.shutdown(); try { db.close(); } catch { /* already closed */ } fs.rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); });

@@ -45,6 +45,8 @@ Choices made while building overnight (no questions were possible). Newest at th
 ## Review fixes (overnight, no questions possible)
 - **No build order was given, so I chose one:** bugs first, then clean-up, then old test failures. Phase 1 = the stale click handler, the stuck-after-failure load and the missing "band used up" test. Phase 2 = remove unused code, make "next puzzle" a POST, README Node note. Phase 3 = the three Windows-only test-cleanup failures. Each phase is committed and pushed to `claude/focused-curie-cpab3r` only. No pull request was opened and `main` was not touched.
 - **Click handlers on the shared page container are always removed when you leave a page.** `#view` is reused by every screen, so a listener left behind keeps firing for a screen that no longer exists.
+- **Tests close their database before deleting their temporary folder.** Windows cannot delete an open file, which made three test files fail at cleanup even though every test inside passed. The delete also retries a few times.
+- **I did not change the installer.** I could not reproduce the reported failure and was never given the error text, so changing it would be guessing. It is the first item under "What is next" in PROGRESS.md.
 - **"Next puzzle" is a POST**, not a GET, because it writes (it marks the puzzle as seen) and the rule is that every write needs the `X-ChessCoach` header. Unused API pieces (`/api/puzzles/bands`, `bankStatus`) were deleted rather than kept "for later".
 - **A failed puzzle load shows the message and a "Try again" button** instead of a dead end, and a failed prefetch is never reused.
 

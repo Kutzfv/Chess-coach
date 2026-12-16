@@ -8,7 +8,7 @@ const home = fs.mkdtempSync(path.join(os.tmpdir(), 'cc-test-'));
 process.env.CHESSCOACH_HOME = home; process.env.CC_GAP_MS = '0';
 const { importPgnText, syncChessCom, setFetch, saveParsedGame, findFinishedChessComGame } = await import('../server/import.js');
 const { listGames, patchGame, deleteGame, getGame } = await import('../server/library.js');
-const { getSettings, setSettings, run, get } = await import('../server/db.js');
+const { getSettings, setSettings, run, get, db } = await import('../server/db.js');
 const { parseGame } = await import('../server/pgn.js');
 setSettings({ username: 'TheChongus', onboarded: true });
 
@@ -117,4 +117,5 @@ test('Windows-unsafe opponent names make safe files', () => {
   const r = importPgnText(mk({ black: 'CON', date: '2025.09.09' })); assert.equal(r.added.length, 1);
   const f = getGame(r.added[0]).file; assert.ok(!/^(con|prn|aux|nul)\./i.test(f)); assert.match(f, /^[\w.\-]+$/);
 });
-test.after(() => fs.rmSync(home, { recursive: true, force: true }));
+// Windows cannot delete a database file that is still open, so close it first.
+test.after(() => { try { db.close(); } catch { /* already closed */ } fs.rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); });

@@ -94,7 +94,13 @@ Done and tested on the real Windows PC (Node v26.15.0): `scripts/build-puzzle-ba
 - ✅ README says refreshing the bank needs Node 22.15+.
 - ✅ New HTTP-level test (8 puzzle tests now): the routes answer, "next" is refused without the header, the old GET address no longer works, bad ids get a 400. I added it because my own edit briefly broke `server/routes.js` (a `//` comment swallowed the rest of a line) and no test loaded that file; I caught it by starting the real app, and the new test would now catch it.
 
-**Phase 3 (Windows test cleanup):** see below once finished.
+**Phase 3 — done and tested:**
+- ✅ The 3 old Windows-only failures (`analysis`, `explain`, `import`) are fixed: Windows could not delete the temporary folder because the SQLite file was still open. Each test file now closes the database first and retries the delete. `npm test` now exits cleanly: 115 passed, 0 failed on 4 full runs in a row.
+- 🟡 **One unexplained flake:** on the first full run after this change, `tests/ai.test.js` "the coach uses Stockfish through a tool…" failed once. I did not capture the message. It then passed 4 of 4 times alone and 4 of 4 full runs, and I did not touch that test or the code it uses. It runs a real Stockfish search, so heavy load from the other test files at the same moment is a plausible cause, but that is a guess. If it shows up again, run `node --test tests/ai.test.js` and keep the message.
+
+**Not touched on purpose:** the installer failure you reported. I still do not have your error text, and the installer ran cleanly for me on Windows PowerShell 5.1 in Lite, Full and interactive modes (see the Installer section). The copy installed on your Desktop (`%LOCALAPPDATA%\ChessCoach`) is the OLD version without the puzzles; re-running `INSTALL-CHESS-COACH.bat` from the new code would update it. My earlier test runs left its saved mode on Lite (change it in Settings).
+
+**What is next:** (1) get the installer's real error text from you; (2) decide whether endless puzzles should count toward the daily streak; (3) open a new pull request for the branch into `main` (PR #1 was already merged without these commits); (4) try the two hardest bands, a promotion puzzle and a phone-size screen by hand.
 
 ## Summary of what has not been tested (needs your PC)
 1. `START-CHESS-COACH.bat` on Windows (written carefully, but I cannot run batch files here)
