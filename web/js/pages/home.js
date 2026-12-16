@@ -1,5 +1,5 @@
 // Today: where to start.
-import { html, mount, icon, emptyState, fmtDate, plural } from '../ui.js';
+import { html, mount, icon, emptyState, fmtDate, plural, toast } from '../ui.js';
 import { api } from '../api.js';
 import { state } from '../app.js';
 
@@ -14,7 +14,7 @@ export default async function render(view) {
   }
   const T = H?.training, F = H?.focus, G = H?.games;
   const steps = [];
-  if (G?.unreviewed && G.analyzed < total) steps.push(html`<div class="step"><span class="sn">${icon('eye')}</span><div><b>${plural(G.unreviewed, 'game')} not reviewed yet</b><span class="muted">Stockfish reviews them in the background. Open one to start.</span></div></div>`);
+  if (G?.unreviewed && G.analyzed < total) steps.push(html`<div class="step"><span class="sn">${icon('eye')}</span><div style="flex:1"><b>${plural(G.unreviewed, 'game')} not reviewed yet</b><span class="muted">New games are reviewed automatically. Older ones wait until you open them, or you can review them all now (it runs quietly in the background).</span></div><button class="btn sm" id="revall">Review all</button></div>`);
   mount(view, html`
     <div class="page-head"><div><h1>${hello}, ${state.settings.username || 'friend'}.</h1>
       <div class="sub">Ten focused minutes beat an hour of random games. Here is where to start.</div></div></div>
@@ -35,4 +35,8 @@ export default async function render(view) {
           <span class="stripe ${g.result || 'none'}"></span><span class="who"><b>${g.opponent || g.white + ' vs ' + g.black}</b><span>${g.opening || 'Unknown opening'}</span></span>
           <span class="chip ${g.result || ''}">${g.result ? g.result[0].toUpperCase() + g.result.slice(1) : g.result_code}</span><span class="muted" style="font-size:13px">${fmtDate(g.date)}</span></a>`)}</div></section>
     </div>`);
+  document.getElementById('revall')?.addEventListener('click', async (e) => {
+    e.currentTarget.disabled = true;
+    try { const r = await api.post('/api/analyze/unreviewed'); toast(r.queued ? `Reviewing ${plural(r.queued, 'game')} in the background. You can keep using the app.` : 'Everything is already queued.', 'ok', 6000); } catch (er) { toast(er.message, 'err'); }
+  });
 }

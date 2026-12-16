@@ -67,3 +67,9 @@ Untested: the profile is tuned on one real account (about 37 reviewed games). Th
 3. The extension on the real chess.com website
 4. Native `stockfish.exe` auto-detection; Windows hardware detection; Windows file watching and file names
 5. Whether drill difficulty and the profile's thresholds feel right for a 200-500 player
+
+## Next (what I would do after you have tried it)
+1. You: install Node LTS, double-click `START-CHESS-COACH.bat`, confirm your username, import, let the first reviews finish (or press **Review all** on the Today page), do one Train session
+2. You (optional): install Ollama and try **Ask Coach**; load the extension and try it on a finished game
+3. Tell me: if the extension button does not appear on chess.com, if Qwen answers without using its tools (you will see a yellow note under the answer), if drills feel too easy or hard, or if any screen looks wrong on your monitor
+4. Ideas not built: a real endgame trainer beyond the basic mates, opening repertoire building, sound effects, light theme, a dedicated "play it out against the engine" mode from any position
