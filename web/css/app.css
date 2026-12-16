@@ -68,7 +68,7 @@ a { color: var(--brass-hi); text-decoration: none; } a:hover { text-decoration: 
 .muted { color: var(--muted); } .dim { color: var(--dim); } .num { font-variant-numeric: tabular-nums; }
 .display { font-family: var(--font-display); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.hidden { display: none !important; }
+.hidden, [hidden] { display: none !important; }
 svg.icon { width: 1.25em; height: 1.25em; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 svg.icon.fill { fill: currentColor; stroke: none; }
 ::-webkit-scrollbar { width: 10px; height: 10px; } ::-webkit-scrollbar-thumb { background: var(--felt-4); border-radius: 10px; border: 2px solid var(--felt-1); } ::-webkit-scrollbar-track { background: transparent; }

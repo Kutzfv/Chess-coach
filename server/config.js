@@ -47,16 +47,16 @@ export const MODES = {
   full: {
     label: 'Full',
     blurb: 'Deepest reviews and the larger Qwen model. Best on a PC with 16 GB+ RAM and 6+ cores.',
-    engine: 'full', depth: 16, multipv: 3, ai: true, model: 'qwen3:8b', modelSize: '5.2 GB',
+    engine: 'full', depth: 16, movetime: 2500, multipv: 3, ai: true, model: 'qwen3:8b', modelSize: '5.2 GB',
   },
   standard: {
     label: 'Standard',
     blurb: 'Good reviews and a small Qwen model. Works well on most modern laptops (8 GB RAM).',
-    engine: 'lite', depth: 14, multipv: 3, ai: true, model: 'qwen3:1.7b', modelSize: '1.4 GB',
+    engine: 'lite', depth: 14, movetime: 1500, multipv: 3, ai: true, model: 'qwen3:1.7b', modelSize: '1.4 GB',
   },
   lite: {
     label: 'Lite',
     blurb: 'No AI chat at all. Fastest reviews; runs on almost any PC. Everything else works fully.',
-    engine: 'lite-single', depth: 12, multipv: 2, ai: false, model: null, modelSize: null,
+    engine: 'lite-single', depth: 12, movetime: 900, multipv: 2, ai: false, model: null, modelSize: null,
   },
 };
