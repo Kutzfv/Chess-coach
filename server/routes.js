@@ -10,10 +10,13 @@ import { gate } from './gate.js';
 import { onAnalyzed } from './analysis.js';
 import { rebuildProfile, getProfile, patchItem, addMemory, recordAdvice, backupNow, exportData, wipeProfile, wipeEverything } from './profile.js';
 import { run } from './db.js';
+import { loadDrills, puzzlesFromGame, answerPuzzle, buildSession, trainingSummary, DRILL_THEMES } from './training.js';
+import { dashboard } from './stats.js';
+loadDrills();
 import path from 'node:path';
 
 onAnalyzed(async (gameId) => {
-  rebuildProfile();
+  rebuildProfile(); puzzlesFromGame(gameId);
   const a = get('SELECT summary FROM analyses WHERE game_id = ?', gameId);
   const g = get('SELECT my_color FROM games WHERE id = ?', gameId);
   if (a && g?.my_color) recordAdvice(gameId, JSON.parse(a.summary).lessons?.practice);
@@ -68,7 +71,28 @@ export function registerRoutes(app) {
   app.post('/api/data/wipe-profile', (req, res) => { wipeProfile(); res.json({ ok: true }); });
   app.post('/api/data/wipe-everything', (req, res) => { if (req.body?.confirm !== 'DELETE') return res.status(400).json({ error: 'Type DELETE to confirm.' }); wipeEverything(); res.json({ ok: true }); });
 
-  app.post('/api/training/retry-result', (req, res) => res.json({ ok: true })); // wired up in phase 4
+  // ---- Training & dashboard
+  app.get('/api/training/summary', (req, res) => res.json(trainingSummary()));
+  app.get('/api/training/session', (req, res) => res.json(buildSession({ theme: String(req.query.theme || 'mix'), minutes: req.query.minutes ? Math.min(60, Math.max(1, Number(req.query.minutes))) : undefined })));
+  app.post('/api/training/answer', (req, res) => {
+    const b = req.body || {}; const r = answerPuzzle(Number(b.puzzleId), { answer: b.answer, seconds: Number(b.seconds) || 0, hintsUsed: Number(b.hintsUsed) || 0 });
+    if (!r) return res.status(404).json({ error: 'That puzzle no longer exists.' }); res.json(r);
+  });
+  app.post('/api/training/retry-result', (req, res) => {   // a mistake you re-solved in review mode counts toward today's practice
+    const { gameId, ply, ok } = req.body || {}; const p = get('SELECT id FROM puzzles WHERE game_id = ? AND ply = ?', Number(gameId), Number(ply));
+    if (p && ok) { const pr = get('SELECT box FROM puzzle_progress WHERE puzzle_id = ?', p.id); run(`INSERT INTO puzzle_progress (puzzle_id, box, due) VALUES (?,?,date('now','+1 day')) ON CONFLICT(puzzle_id) DO UPDATE SET box = MAX(box, 1), due = date('now','+1 day')`, p.id, pr ? pr.box : 1); }
+    res.json({ ok: true });
+  });
+  app.get('/api/home', (req, res) => {
+    const t = trainingSummary(); const P = getProfile();
+    const top = P.sections.weaknesses.slice().sort((a, b) => (b.data.weightedShare ?? 0) - (a.data.weightedShare ?? 0))[0] || null;
+    const c = get("SELECT COUNT(*) total, SUM(analyzed) analyzed FROM games WHERE my_color IS NOT NULL");
+    const last = get("SELECT id, opponent, result, opening, date, accuracy, blunders, analyzed FROM games WHERE my_color IS NOT NULL ORDER BY COALESCE(end_time, date) DESC, id DESC LIMIT 1");
+    res.json({ training: { streak: t.streak, due: t.due, solvedToday: t.today.solved, goal: t.goalSolved, doneToday: t.doneToday, minutes: t.goalMinutes, puzzles: t.blunders.total + t.themes.reduce((a, x) => a + x.total, 0) },
+      focus: top && { id: top.id, title: top.title, detail: top.detail, drill: top.data.drill, trend: top.trend, evidence: top.evidence.slice(0, 2) },
+      games: { total: c.total, analyzed: c.analyzed || 0, unreviewed: c.total - (c.analyzed || 0) }, last, goals: P.memory.filter((m) => m.kind === 'goal').slice(0, 3) });
+  });
+  app.get('/api/stats', (req, res) => res.json(dashboard({ tc: req.query.tc || '' })));
 
   // Ask the engine about any position (used by the board: "engine lines", explore mode, retry mode).
   app.post('/api/engine/analyse', async (req, res) => {

@@ -124,6 +124,8 @@ CREATE TABLE IF NOT EXISTS lessons (
 );
 `);
 
+db.exec("UPDATE games SET opening = NULL WHERE opening = 'Undefined'");
+
 // ---------- tiny helpers ----------
 export const all = (sql, ...p) => db.prepare(sql).all(...p);
 export const get = (sql, ...p) => db.prepare(sql).get(...p);

@@ -67,7 +67,7 @@ export function evalGraph(host, { series, moves, mine, turning = [], onSeek, get
 }
 
 /** Small sparkline-style line chart used on the dashboard (values: [{x:label, y:number}]). */
-export function lineChart(host, { points, yLabel = '', color = '#e3b65b', height = 220, invert = false, avgLine = null, fmt = (v) => v.toFixed(1) }) {
+export function lineChart(host, { points, yLabel = '', color = '#e3b65b', height = 220, invert = false, avgLine = null, zero = true, fmt = (v) => v.toFixed(1) }) {
   host.classList.add('linechart');
   host.innerHTML = '<svg></svg><div class="eg-tip" hidden></div>';
   const svg = host.querySelector('svg'), tip = host.querySelector('.eg-tip');
@@ -76,16 +76,16 @@ export function lineChart(host, { points, yLabel = '', color = '#e3b65b', height
     const W = host.clientWidth || 600, H = height;
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('width', W); svg.setAttribute('height', H);
     if (!points.length) { svg.innerHTML = ''; return; }
-    const ys = points.map((p) => p.y); const lo = 0, hi = Math.max(1, Math.ceil(Math.max(...ys, avgLine ?? 0) * 1.15));
+    const ys = points.map((p) => p.y); const hi0 = Math.max(...ys, avgLine ?? 0), lo = zero ? 0 : Math.max(0, Math.floor((Math.min(...ys) - (hi0 - Math.min(...ys)) * 0.15) / 10) * 10), hi = zero ? Math.max(1, Math.ceil(hi0 * 1.15)) : Math.ceil((hi0 + (hi0 - Math.min(...ys)) * 0.15 + 1) / 10) * 10;
     const X = (i) => PAD.l + (points.length === 1 ? (W - PAD.l - PAD.r) / 2 : (i / (points.length - 1)) * (W - PAD.l - PAD.r));
     const Y = (v) => PAD.t + (1 - (v - lo) / (hi - lo)) * (H - PAD.t - PAD.b);
-    const ticks = [0, 1, 2, 3].map((k) => (hi * k) / 3);
+    const ticks = [0, 1, 2, 3].map((k) => lo + ((hi - lo) * k) / 3);
     const path = points.map((p, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(p.y).toFixed(1)}`).join('');
     const xl = [0, Math.floor((points.length - 1) / 2), points.length - 1].filter((v, i, a) => a.indexOf(v) === i);
     svg.innerHTML = `
       ${ticks.map((t) => `<line x1="${PAD.l}" x2="${W - PAD.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="#1b312c"/><text x="${PAD.l - 8}" y="${Y(t) + 4}" text-anchor="end" fill="#7a9186" font-size="11">${Number.isInteger(t) ? t : t.toFixed(1)}</text>`).join('')}
       ${avgLine != null ? `<line x1="${PAD.l}" x2="${W - PAD.r}" y1="${Y(avgLine)}" y2="${Y(avgLine)}" stroke="#7a9186" stroke-dasharray="3 5"/><text x="${W - PAD.r}" y="${Y(avgLine) - 6}" text-anchor="end" fill="#a1b4aa" font-size="11.5">Average ${avgLine.toFixed(1)}</text>` : ''}
-      <path d="${path}L${X(points.length - 1)},${Y(0)}L${X(0)},${Y(0)}Z" fill="${color}" fill-opacity=".10"/>
+      <path d="${path}L${X(points.length - 1)},${Y(lo)}L${X(0)},${Y(lo)}Z" fill="${color}" fill-opacity=".10"/>
       <path d="${path}" fill="none" stroke="${color}" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="round"/>
       ${points.length <= 40 ? points.map((p, i) => `<circle cx="${X(i)}" cy="${Y(p.y)}" r="3.5" fill="${color}" stroke="#122320" stroke-width="2"/>`).join('') : ''}
       ${hov != null ? `<line x1="${X(hov)}" x2="${X(hov)}" y1="${PAD.t}" y2="${H - PAD.b}" stroke="#a1b4aa" stroke-opacity=".5"/><circle cx="${X(hov)}" cy="${Y(points[hov].y)}" r="6" fill="${color}" stroke="#122320" stroke-width="2.5"/>` : ''}

@@ -192,7 +192,8 @@ function openingName(h) {
   if (h.Opening) return h.Opening;
   if (h.ECOUrl) { // chess.com: https://www.chess.com/openings/Italian-Game-Giuoco-Piano...
     const slug = h.ECOUrl.split('/').pop().replace(/-\d.*$/, '').replace(/\.{3}.*$/, '');
-    return decodeURIComponent(slug).replace(/-/g, ' ').trim() || null;
+    const name = decodeURIComponent(slug).replace(/-/g, ' ').trim();
+    return !name || /^undefined$/i.test(name) ? null : name;
   }
   return null;
 }
