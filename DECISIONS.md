@@ -27,3 +27,15 @@ Choices made while building overnight (no questions were possible). Newest at th
 - Recency weight: half-life 20 games. A recurring mistake needs ≥ 3 different games to count as a habit (below that: "early signal", confidence capped at 35%). Openings need ≥ 3 games. Trend compares the newest 10 games against the 10 before.
 - Corrections win over the calculation: confirm, add a note, hide (dismiss) or delete. Deleted items stay deleted even if more games would show them again.
 - Backups use SQLite `VACUUM INTO` into `backups/`; exports are JSON and never include settings secrets or the Ollama URL.
+
+## Training
+- Drills are generic and pre-built (`static-data/drills.json`) so they work instantly and offline, and nothing personal is ever in them. They are generated from random games that start with common openings; board-logic detectors propose candidates and Stockfish decides the correct answers (all moves within 4-5 win-percentage points of the best count as correct, so a good alternative is never marked wrong).
+- Spaced repetition is a simple Leitner scheme: right answer = next box, wrong answer = back to box 0 and due again today. Solving with a hint keeps the box (comes back tomorrow). Intervals 0/1/3/7/14/30 days.
+- "10-minute session" = 15 puzzles (about 40 seconds each). A day counts for the streak at 5 puzzles, so a bad day still keeps the streak alive.
+- Puzzle answers are validated on the server; the browser is only sent the question and the hints.
+- Positions where you were already clearly lost (win chance under 25%) are not turned into puzzles, and unexplained mistakes are only used if they were big (20+ points).
+
+## Dashboard
+- The headline is blunders per game, as asked, shown as the latest 10 games against the 10 before, plus a 5-game rolling line. Fewer than 5 reviewed games shows a "numbers settle after about 10" note instead of a trend.
+- Time habits show the share of mistakes by seconds spent. The page states that hard positions take longer, so it never says slower play causes mistakes.
+- Rating is shown for one time control at a time (the most played unless you pick one), because mixing blitz and rapid ratings makes a meaningless line.

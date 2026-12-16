@@ -28,3 +28,6 @@ models/
 Thumbs.db
 tmp/
 screenshots-tmp/
+
+# demo data (invented games)
+demo-data/

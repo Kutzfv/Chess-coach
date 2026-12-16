@@ -24,3 +24,14 @@ Legend: ✅ done and tested here · 🟡 written, not testable in the build sand
 - 🟡 Time-trouble and fast-move habits need clock data; they are tested only against synthetic rules, real games here had few clocked moves
 
 Untested: the profile is tuned on one real account (about 37 reviewed games). Thresholds may need adjusting.
+
+## Phase 4 — Training and dashboard
+- ✅ Puzzles from your own mistakes: blunders and mistakes from reviewed games become puzzles (best move plus any equally good alternatives from the stored Stockfish lines count as correct)
+- ✅ 218 generic drills, built offline with Stockfish by `scripts/build-drills.js` and committed as `static-data/drills.json` (no personal data): free pieces, save your piece, safe or not, mate in one, forks, pins, basic checkmates (K+Q, K+R, K+2R). "Mate in one" is exact; checkmates are verified by Stockfish mate scores; every other answer is checked against Stockfish's lines
+- ✅ Spaced repetition (boxes at 0 / 1 / 3 / 7 / 14 / 30 days), difficulty unlocks after every 6 correct answers in a drill theme, 10-minute daily session (about 15 puzzles: due reviews first, then your mistakes, then drills that match your weaknesses), streak counter (a day counts after 5 puzzles)
+- ✅ Answers are checked on the server, so the browser never receives the solution early
+- ✅ Progress dashboard: blunders per game over time (the main number, with a 5-game average line and comparison with the 10 games before), pieces lost, missed mates, free pieces missed, accuracy, rating, results by colour / time control / opening, mistakes by game phase, time habits, top 3 weaknesses with example games and a matching drill button
+- ✅ Today page (plan, streak, main weakness), settings for board theme, animation, auto-review and daily goal
+- ✅ Demo mode: `npm run seed-demo` then `npm run demo` makes a folder of invented Stockfish-vs-Stockfish games (`demo-data/`, ignored by git). Screenshots in `docs/screenshots/` come from this demo, not from real games
+- ✅ 79 automated tests (including: every drill position and answer is legal; every mate-in-one answer is really mate and all mates are listed; SRS box changes; streak rules; session building)
+- 🟡 Not checked: whether the drill difficulty feels right to a ~230-rated player. Levels are a guess; tell me which feel too easy or too hard
