@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Chess Coach</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23e3b65b'/%3E%3Cpath d='M9 25h14v-2.500H9zM10 21h12l-1.200-9H23V8h-2.500v2h-2V8h-2.500v2h-2V8H11v2h-.1V12h1.300z' fill='%231d1604'/%3E%3C/svg%3E">
+  <script type="importmap">{"imports":{"chess.js":"/vendor/chess.js/chess.js","chessground":"/vendor/chessground/chessground.js"}}</script>
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/pages.css">
+  <link rel="stylesheet" href="/vendor/chessground-css/chessground.base.css">
+  <link rel="stylesheet" href="/vendor/chessground-css/chessground.cburnett.css">
+  <link rel="stylesheet" href="/css/board.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="rail" aria-label="Main">
+      <div class="brand"><span class="brand-mark"><svg viewBox="0 0 24 24"><path d="M6 21h12v-2.200H6zM7.200 17.500h9.600L15.800 9H18V5.500h-2.200V7.500h-1.800V5.500h-2V7.500H10.200V5.500H8V7.500H6V9h2.200z"/></svg></span>Chess Coach</div>
+      <nav class="nav" id="nav"></nav>
+      <div class="rail-foot" id="railfoot"></div>
+    </aside>
+    <main id="view" tabindex="-1"></main>
+  </div>
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

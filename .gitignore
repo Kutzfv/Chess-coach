@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+
+# YOUR PRIVATE DATA - never commit these
+games/
+data/
+backups/
+exports/
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+*.pgn
+!sample-data/**/*.pgn
+!tests/fixtures/**/*.pgn
+.env
+.env.*
+*.key
+*.pem
+settings.local.json
+
+# Misc
+engine/*.exe
+engine/stockfish*
+models/
+*.log
+.DS_Store
+Thumbs.db
+tmp/
+screenshots-tmp/
+
+# demo data (invented games)
+demo-data/
