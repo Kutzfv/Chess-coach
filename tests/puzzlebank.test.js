@@ -33,6 +33,16 @@ test('next puzzle shows the position after the opponent moved, with you to move,
   assert.equal(nextPuzzle('nope') !== null, true, 'an unknown band falls back to any band');
 });
 
+test('a band that is used up starts over instead of running dry', () => {
+  const n = bank.b0.length; const seenCount = () => db.prepare("SELECT COUNT(*) c FROM puzzle_bank_seen WHERE band = 'b0'").get().c;
+  let prev = 0, reset = false;
+  for (let i = 0; i < n + 5; i++) {                                // more calls than the band has puzzles
+    assert.ok(nextPuzzle('b0'), 'always gives a puzzle');
+    const c = seenCount(); if (c < prev) reset = true; prev = c;
+  }
+  assert.ok(reset, 'the seen list was cleared once the band was used up');
+});
+
 test('wrong moves are refused any number of times; the right line is accepted and the opponent replies', () => {
   const row = bank.b3.find((r) => r[2].split(' ').length >= 4); const [id, , moves] = row; const m = moves.split(' ');
   const c = new Chess(row[1]); c.move({ from: m[0].slice(0, 2), to: m[0].slice(2, 4), promotion: m[0][4] });

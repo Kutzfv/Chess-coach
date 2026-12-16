@@ -42,6 +42,11 @@ Choices made while building overnight (no questions were possible). Newest at th
 - **Hints use only real data:** the puzzle's theme tag in plain English, then the piece and square to move. No invented explanations. "Show me" is the third level.
 - **Bands are "puzzle difficulty", not Chess.com Elo.** A 0–500 band exists but is small and very easy (Lichess puzzle ratings start near 400). Not connected to streaks or spaced repetition for now.
 
+## Review fixes (overnight, no questions possible)
+- **No build order was given, so I chose one:** bugs first, then clean-up, then old test failures. Phase 1 = the stale click handler, the stuck-after-failure load and the missing "band used up" test. Phase 2 = remove unused code, make "next puzzle" a POST, README Node note. Phase 3 = the three Windows-only test-cleanup failures. Each phase is committed and pushed to `claude/focused-curie-cpab3r` only. No pull request was opened and `main` was not touched.
+- **Click handlers on the shared page container are always removed when you leave a page.** `#view` is reused by every screen, so a listener left behind keeps firing for a screen that no longer exists.
+- **A failed puzzle load shows the message and a "Try again" button** instead of a dead end, and a failed prefetch is never reused.
+
 ## Dashboard
 - The headline is blunders per game, as asked, shown as the latest 10 games against the 10 before, plus a 5-game rolling line. Fewer than 5 reviewed games shows a "numbers settle after about 10" note instead of a trend.
 - Time habits show the share of mistakes by seconds spent. The page states that hard positions take longer, so it never says slower play causes mistakes.

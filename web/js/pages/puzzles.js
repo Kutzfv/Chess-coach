@@ -45,7 +45,11 @@ export default function render(view, bandKey) {
 
   async function load() {
     over = false; busy = false; step = 0; hintLevel = 0; hintTexts = []; run++; solution = null;
-    try { P = await (queued || fetchNext()); } catch (e) { toast(e.message, 'err'); mount($('#tpanel'), html`<p>${e.message}</p>`); return; }
+    const ready = queued || fetchNext(); queued = null;               // a failed prefetch must not be reused
+    try { P = await ready; } catch (e) {
+      if (alive) { toast(e.message, 'err'); mount($('#tpanel'), html`<p>${e.message}</p><button class="btn primary" id="retry">Try again</button>`); }
+      return;
+    }
     if (!alive) return;
     queued = fetchNext(); queued.catch(() => {});                    // get the next one ready while you think
     chess = new Chess(P.fen); lastMove = P.lastMove;
@@ -102,13 +106,18 @@ export default function render(view, bandKey) {
     busy = false;
   }
 
-  view.addEventListener('click', (e) => {
+  // #view is shared by every page, so this listener must be removed when the page is left.
+  const onClick = (e) => {
+    if (!alive) return;
     const t = e.target;
+    if (t.closest('#retry')) return load();
+    if (!P) return;
     if (t.closest('#next')) return next();
     if (t.closest('#hint')) return hint();
     if (t.closest('#giveup')) return giveUp();
     if (t.closest('#watch')) return watch();
-  });
+  };
+  view.addEventListener('click', onClick);
   load();
-  return { unmount() { alive = false; document.removeEventListener('keydown', keyNext); board?.destroy(); } };
+  return { unmount() { alive = false; view.removeEventListener('click', onClick); document.removeEventListener('keydown', keyNext); board?.destroy(); } };
 }

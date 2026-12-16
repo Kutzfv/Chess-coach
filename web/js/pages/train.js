@@ -115,7 +115,7 @@ async function session(view, theme) {
     board.show('8/8/8/8/8/8/8/8 w - - 0 1', { interactive: false, animate: false });
     $('#tboard').style.opacity = '.25';
   }
-  view.addEventListener('click', (e) => {
+  const onClick = (e) => {
     const t = e.target;
     if (t.closest('[data-choice]')) return submit(t.closest('[data-choice]').dataset.choice);
     if (t.closest('#next')) return next();
@@ -127,7 +127,8 @@ async function session(view, theme) {
       else toast('No more hints. Try your best move, or press "Show me".', 'info');
       void turn;
     }
-  });
+  };
+  view.addEventListener('click', onClick);   // #view is shared by every page: remove this when the page is left
   show();
-  return { unmount() { document.removeEventListener('keydown', keyNext); clearTimeout(timer); board?.destroy(); } };
+  return { unmount() { view.removeEventListener('click', onClick); document.removeEventListener('keydown', keyNext); clearTimeout(timer); board?.destroy(); } };
 }

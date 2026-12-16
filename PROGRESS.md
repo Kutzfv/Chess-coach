@@ -80,6 +80,16 @@ Done and tested on the real Windows PC (Node v26.15.0): `scripts/build-puzzle-ba
 - Not tested: the `2000–2500` and `2500–3000+` bands by hand (covered only by the automated tests), long 4+ move puzzles by hand, pawn promotion by hand in the browser, a phone/small screen, and these puzzles do **not** count toward the daily streak or spaced repetition (left out on purpose to keep it simple).
 - Known: 3 older test files (`analysis`, `explain`, `import`) report a Windows-only error when they delete their temporary folder (the SQLite file is still open). Their individual tests pass. Not fixed yet.
 
+## Fixes after the code review of the endless puzzles (3 phases, each committed and pushed)
+
+**Phase 1 — done and tested (Windows, real browser):**
+- ✅ Old puzzle screens kept a click handler on the shared `#view` after you left, so after switching band one click sent two requests and the old puzzle could write its hint/answer into the new panel. Reproduced first (one Hint click = two requests), fixed in `web/js/pages/puzzles.js` and the same leak in `web/js/pages/train.js`, re-checked (one click = one request, answer belongs to the new band).
+- ✅ A failed prefetch no longer leaves the screen stuck: stopped the server, clicked Next, restarted it, and "Try again" loaded a new puzzle.
+- ✅ New test: a band that is used up starts over (7 puzzle tests now).
+- Not tested: the same handler fix on the old "session" screen by hand (it is the same two-line change; its screen was not clicked through).
+
+**Phase 2 (unused code, POST for next puzzle, README Node note) and Phase 3 (Windows test cleanup):** see below as they are finished.
+
 ## Summary of what has not been tested (needs your PC)
 1. `START-CHESS-COACH.bat` on Windows (written carefully, but I cannot run batch files here)
 2. Real Qwen through Ollama (the whole chat loop is tested against a fake Ollama only)
