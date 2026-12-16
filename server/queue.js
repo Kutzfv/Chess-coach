@@ -3,6 +3,7 @@ import { get, getSettings } from './db.js';
 import { analyzeGame } from './analysis.js';
 import { emit, bus } from './events.js';
 import { engine } from './engine.js';
+import { prepareForEngine } from './ai.js';
 
 const waiting = [];
 let running = null; let abort = false; let looping = false;
@@ -32,6 +33,7 @@ async function loop() {
     while (getSettings().paused) await new Promise((r) => setTimeout(r, 1000));
     const job = waiting.shift();
     running = { ...job, done: 0, total: 1 }; abort = false;
+    await prepareForEngine().catch(() => {});
     emit('analysis', { gameId: job.id, stage: 'start' });
     try {
       await analyzeGame(job.id, { onProgress: (p) => { running.done = p.done; running.total = p.total; emit('analysis', { gameId: job.id, ...p }); }, shouldAbort: () => abort });

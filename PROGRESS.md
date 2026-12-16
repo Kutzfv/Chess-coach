@@ -35,3 +35,17 @@ Untested: the profile is tuned on one real account (about 37 reviewed games). Th
 - ✅ Demo mode: `npm run seed-demo` then `npm run demo` makes a folder of invented Stockfish-vs-Stockfish games (`demo-data/`, ignored by git). Screenshots in `docs/screenshots/` come from this demo, not from real games
 - ✅ 79 automated tests (including: every drill position and answer is legal; every mate-in-one answer is really mate and all mates are listed; SRS box changes; streak rules; session building)
 - 🟡 Not checked: whether the drill difficulty feels right to a ~230-rated player. Levels are a guess; tell me which feel too easy or too hard
+
+## Phase 5 — Ask my coach and hardware modes
+- ✅ Hardware check (cores, memory, graphics card name when it can be found) with a recommended mode and a plain-English reason; first-launch welcome screen lets you pick Full / Standard / Lite (Full is the default setting; a weaker PC is steered to a lighter one)
+- ✅ Modes: Full (deeper Stockfish + `qwen3:8b`, 5.2 GB), Standard (lighter Stockfish + `qwen3:1.7b`, 1.4 GB), Lite (no AI at all, fastest). Switching changes how new reviews are done; the model can be replaced with any model you have installed in Ollama (Settings → Coach AI)
+- ✅ Ollama connection over plain HTTP on your own computer (no key, no cloud). Clear messages when Ollama is not running or the model is not downloaded; the model size is shown and you must confirm before anything downloads
+- ✅ Tools the AI must use instead of guessing: `search_games`, `get_game`, `read_profile`, `list_lessons`, `run_stockfish`, `check_move`, `remember`, `save_lesson`. Tool loop is capped at 6 rounds
+- ✅ Every move written in an answer is checked: unknown or illegal moves are flagged as unverified; legal moves get a Stockfish verdict under the answer ("Stockfish disagrees: it loses about 32 points. Better: Nf3")
+- ✅ Games the answer names (or the coach opened) are linked; notes appear when data is limited or when the AI answered without any tool
+- ✅ Goals and preferences are remembered (and fed into the next conversation); lessons written by the AI can be saved and listed; chat history is stored locally and can be cleared
+- ✅ Qwen and Stockfish never overlap: the AI holds the "ai" lock only while it is generating, Stockfish holds "engine" per search; the AI model is unloaded before a background review starts, after 1 quiet minute (`keep_alive`), and with the Unload now button
+- ✅ Chat page: streaming answers, "what I looked at" chips, starter questions, unload and clear buttons
+- ✅ 94 automated tests, including a fake Ollama server that scripts tool calls and checks the whole loop, the lock ordering, the tool cap, move verification, unload and download progress
+- 🟡 **Not tested with real Qwen.** The sandbox cannot run Ollama, so the full loop is tested against a fake Ollama that behaves like the documented API. Please try it for real: whether `qwen3:1.7b` calls the tools reliably is the biggest unknown. If it answers without tools you will see a warning under the answer, and Full mode (`qwen3:8b`) is much better at this
+- 🟡 Not tested: model downloads over a real connection; hardware detection on Windows (PowerShell query for the graphics card)

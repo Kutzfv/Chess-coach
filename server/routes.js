@@ -12,6 +12,8 @@ import { rebuildProfile, getProfile, patchItem, addMemory, recordAdvice, backupN
 import { run } from './db.js';
 import { loadDrills, puzzlesFromGame, answerPuzzle, buildSession, trainingSummary, DRILL_THEMES } from './training.js';
 import { dashboard } from './stats.js';
+import { aiStatus, ask, unloadModel, startPull, pullState, history as chatHistory, clearHistory, activeModel } from './ai.js';
+import { hardwareReport } from './hardware.js';
 loadDrills();
 import path from 'node:path';
 
@@ -26,9 +28,30 @@ onAnalyzed(async (gameId) => {
 export function registerRoutes(app) {
   app.locals.afterImport = (ids) => { if (ids?.length) { emit('library', { added: ids.length }); autoQueue(ids); } };
 
-  app.get('/api/status', (req, res) => {
+  app.get('/api/status', async (req, res) => {
     const s = getSettings();
-    res.json({ paused: s.paused, mode: s.mode, engine: { busy: !!engine.busy, ...engine.describe() }, queue: queueStatus(), gate: gate.snapshot(), ai: { enabled: false, loaded: false } });
+    res.json({ paused: s.paused, mode: s.mode, engine: { busy: !!engine.busy, ...engine.describe() }, queue: queueStatus(), gate: gate.snapshot(), ai: await aiStatus() });
+  });
+  // ---- Hardware, modes and the local AI
+  app.get('/api/hardware', async (req, res) => res.json(await hardwareReport()));
+  app.get('/api/ai/status', async (req, res) => res.json(await aiStatus({ fresh: true })));
+  app.post('/api/ai/unload', async (req, res) => res.json({ ok: await unloadModel() }));
+  app.post('/api/ai/pull', (req, res) => {     // only after the browser has shown the size and the person said yes
+    const model = String(req.body?.model || '').trim();
+    if (!req.body?.confirm) return res.status(400).json({ error: 'Downloads need your confirmation first.' });
+    if (!/^[\w.\-:\/]{1,80}$/.test(model)) return res.status(400).json({ error: 'That model name does not look right.' });
+    res.json(startPull(model));
+  });
+  app.get('/api/ai/pull', (req, res) => res.json(pullState() || { done: true }));
+  app.get('/api/coach/history', (req, res) => res.json({ messages: chatHistory() }));
+  app.delete('/api/coach/history', (req, res) => { clearHistory(); res.json({ ok: true }); });
+  app.post('/api/coach/chat', async (req, res) => {
+    const q = String(req.body?.message || '').trim().slice(0, 2000);
+    if (!q) return res.status(400).json({ error: 'Type a question first.' });
+    res.set({ 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' }); res.flushHeaders?.();
+    const send = (o) => { if (!res.writableEnded) res.write(JSON.stringify(o) + '\n'); };
+    try { await ask(q, send); } catch (e) { send({ type: 'error', code: e.code || 'error', message: e.message, model: e.model }); }
+    res.end();
   });
   app.post('/api/control/pause', (req, res) => {
     const s = setSettings({ paused: !!req.body?.paused });

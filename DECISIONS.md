@@ -39,3 +39,11 @@ Choices made while building overnight (no questions were possible). Newest at th
 - The headline is blunders per game, as asked, shown as the latest 10 games against the 10 before, plus a 5-game rolling line. Fewer than 5 reviewed games shows a "numbers settle after about 10" note instead of a trend.
 - Time habits show the share of mistakes by seconds spent. The page states that hard positions take longer, so it never says slower play causes mistakes.
 - Rating is shown for one time control at a time (the most played unless you pick one), because mixing blitz and rapid ratings makes a meaningless line.
+
+## AI coach and hardware modes
+- The AI is only a conversation layer. Facts come from tools that read the local database and Stockfish. The system prompt forbids inventing games or stats, and the server independently checks every move it writes, so a wrong move is flagged even if the model ignores the prompt.
+- Moves written as bare squares ("e4") are not flagged when they are not legal moves, because they are usually just mentions of a square. Piece moves, captures and castling are flagged when they are not legal in any position the tools looked at.
+- Qwen3 is asked with `think: false` and any `<think>` text is stripped, so answers are short and quick on a weak PC.
+- The "never run Qwen and Stockfish at once" rule is enforced by one lock (`server/gate.js`). The AI lock is held only while Ollama is generating; tools such as Stockfish run between generations. A background review first asks Ollama to unload the model. Memory use is also freed after 1 idle minute.
+- Downloads: the browser shows the model and size and asks first; the server refuses `/api/ai/pull` without `confirm: true`.
+- Recommended mode: 16+ GB and 6+ cores is Full, but only with a dedicated graphics card or 24+ GB (the 8B model on CPU alone is slow); 8+ GB and 4+ cores is Standard; anything smaller is Lite. Full is still the default setting if hardware cannot be checked, as requested.
