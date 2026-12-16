@@ -7,6 +7,18 @@ import { getReview } from './analysis.js';
 import { enqueue, cancelAll, queueStatus, gameProgress, autoQueue } from './queue.js';
 import { MODES } from './config.js';
 import { gate } from './gate.js';
+import { onAnalyzed } from './analysis.js';
+import { rebuildProfile, getProfile, patchItem, addMemory, recordAdvice, backupNow, exportData, wipeProfile, wipeEverything } from './profile.js';
+import { run } from './db.js';
+import path from 'node:path';
+
+onAnalyzed(async (gameId) => {
+  rebuildProfile();
+  const a = get('SELECT summary FROM analyses WHERE game_id = ?', gameId);
+  const g = get('SELECT my_color FROM games WHERE id = ?', gameId);
+  if (a && g?.my_color) recordAdvice(gameId, JSON.parse(a.summary).lessons?.practice);
+  emit('profile', {});
+});
 
 export function registerRoutes(app) {
   app.locals.afterImport = (ids) => { if (ids?.length) { emit('library', { added: ids.length }); autoQueue(ids); } };
@@ -38,6 +50,23 @@ export function registerRoutes(app) {
     res.json({ queued: enqueue(ids) });
   });
   app.post('/api/analyze/cancel', (req, res) => { cancelAll(); res.json({ ok: true }); });
+
+  // ---- Profile & memory
+  app.get('/api/profile', (req, res) => res.json(getProfile({ includeHidden: req.query.hidden === '1' })));
+  app.post('/api/profile/rebuild', (req, res) => res.json(rebuildProfile()));
+  app.patch('/api/profile/items/:id', (req, res) => res.json({ ok: patchItem(Number(req.params.id), req.body || {}) }));
+  app.delete('/api/profile/items/:id', (req, res) => res.json({ ok: patchItem(Number(req.params.id), { status: 'deleted' }) }));
+  app.post('/api/memory', (req, res) => {
+    const { kind, text } = req.body || {};
+    if (!['goal', 'preference', 'note'].includes(kind) || !String(text || '').trim()) return res.status(400).json({ error: 'Write something to remember.' });
+    res.json({ id: addMemory(kind, text, 'user') });
+  });
+  app.patch('/api/memory/:id', (req, res) => { if (typeof req.body?.text === 'string') run('UPDATE memory SET text = ? WHERE id = ?', req.body.text.slice(0, 1000), Number(req.params.id)); if (req.body?.pinned !== undefined) run('UPDATE memory SET pinned = ? WHERE id = ?', req.body.pinned ? 1 : 0, Number(req.params.id)); res.json({ ok: true }); });
+  app.delete('/api/memory/:id', (req, res) => { run('DELETE FROM memory WHERE id = ?', Number(req.params.id)); res.json({ ok: true }); });
+  app.post('/api/data/backup', (req, res) => { try { const f = backupNow(); res.json({ file: f, name: path.basename(f) }); } catch (e) { res.status(500).json({ error: 'Backup failed: ' + e.message }); } });
+  app.get('/api/data/export', (req, res) => { res.set({ 'Content-Disposition': 'attachment; filename="chess-coach-export.json"', 'Content-Type': 'application/json' }); res.send(JSON.stringify(exportData({ withPgn: req.query.pgn === '1' }), null, 2)); });
+  app.post('/api/data/wipe-profile', (req, res) => { wipeProfile(); res.json({ ok: true }); });
+  app.post('/api/data/wipe-everything', (req, res) => { if (req.body?.confirm !== 'DELETE') return res.status(400).json({ error: 'Type DELETE to confirm.' }); wipeEverything(); res.json({ ok: true }); });
 
   app.post('/api/training/retry-result', (req, res) => res.json({ ok: true })); // wired up in phase 4
 

@@ -15,7 +15,7 @@ const BAD = ['inaccuracy', 'mistake', 'blunder'];
 const mvNum = (ply) => `${Math.ceil(ply / 2)}${ply % 2 ? '.' : '…'}`;
 const qBadge = (label) => (label && label !== 'good' ? html`<span class="q ${label}" title="${LNAME[label].name}">${label === 'best' ? '✓' : LNAME[label].glyph}</span>` : '');
 
-export default async function render(view, { params }) {
+export default async function render(view, { params, query = {} }) {
   const id = Number(params[0]);
   let R; // review payload
   try { R = await api.get(`/api/games/${id}/review`); } catch (e) { mount(view, errorBox('Could not open this game', e.message)); return; }
@@ -363,6 +363,7 @@ export default async function render(view, { params }) {
   }
 
   graphInit(); renderBanner();
+  { const p = Number(query.ply); if (Number.isInteger(p) && p > 0 && p <= n) { idx = p; tab = 'review'; } }
   if (R.analyzed && g.my_color) { const first = myMistakes()[0]; tab = 'review'; void first; }
   update({ animate: false });
   if (!R.analyzed && !R.progress && n) startReview(); // open an unreviewed game: start reviewing it right away

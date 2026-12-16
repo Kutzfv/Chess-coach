@@ -16,3 +16,14 @@ Choices made while building overnight (no questions were possible). Newest at th
 - Duplicate rule: same Chess.com game id (numeric **or** UUID — old games use UUIDs) = same game. Without an id, same players + date + moves = same game. Two *different* Chess.com games with identical moves are both kept.
 - Pasted/uploaded PGNs with `Result "*"` (unfinished) are refused — that is the "finished games only" guarantee. Illegal moves are refused with a plain-English reason.
 - Filenames: `YYYY-MM-DD_vs_Opponent_result.pgn`, with forbidden characters, reserved names (CON, NUL…), trailing dots and over-long names handled; collisions get `_2`, `_3`.
+
+## Explanations (no AI)
+- Every explanation is anchored in facts I can compute: attackers/defenders (static exchange), what the opponent's best reply captured, mate-in-one detection, fork and pin geometry, plus Stockfish's line. If none of the checks fits, the app says it cannot name one simple reason and shows the better line. It never guesses a reason.
+- Small differences are ignored: only inaccuracy (win chance −5), mistake (−10) and blunder (−15) get an explanation. Praise is only given for verified things (checkmate, a free piece taken).
+- When the engine's best move is hard to understand, a second "simple good move" is offered, chosen from Stockfish's multi-line results and re-checked for safety.
+
+## Player profile
+- Recomputed from stored review data after every analysed game, so it never drifts from what the games say. Nothing is invented: every item has links to the game and ply it came from.
+- Recency weight: half-life 20 games. A recurring mistake needs ≥ 3 different games to count as a habit (below that: "early signal", confidence capped at 35%). Openings need ≥ 3 games. Trend compares the newest 10 games against the 10 before.
+- Corrections win over the calculation: confirm, add a note, hide (dismiss) or delete. Deleted items stay deleted even if more games would show them again.
+- Backups use SQLite `VACUUM INTO` into `backups/`; exports are JSON and never include settings secrets or the Ollama URL.
