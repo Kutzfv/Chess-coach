@@ -27,6 +27,7 @@ export const DEFAULT_SETTINGS = {
   username: 'TheChongus',
   mode: 'full', // full | standard | lite
   onboarded: false,
+  modeChosen: false, // true when the installer already picked a mode for this PC
   syncOnLaunch: true,
   autoAnalyze: true,
   autoAnalyzeLimit: 20, // newest games analysed automatically after a sync

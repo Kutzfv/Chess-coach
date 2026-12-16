@@ -24,16 +24,26 @@ Chess Coach runs **on your own Windows PC**. It pulls in your finished Chess.com
 - **Ask my coach** (optional): a free local AI that must look at your games and ask Stockfish, and whose moves are checked for legality and against Stockfish.
 - **Chrome extension** (optional): a "Review this game" button on finished Chess.com games.
 
-## Install (Windows, about 10 minutes the first time)
+## Install (Windows, about 10 minutes, plus the AI download)
 
-1. **Install Node.js** (a free program the app runs on). Go to <https://nodejs.org>, download the **LTS** version, run the installer and keep clicking Next.
-2. **Download Chess Coach.** On the GitHub page press the green **Code** button, then **Download ZIP**. Right-click the ZIP, choose **Extract All**, and put the folder somewhere easy such as your Documents.
-3. **Double-click `START-CHESS-COACH.bat`.** The first time it downloads the app's parts (a few minutes, needs internet). A black window stays open while the app runs, and your browser opens to Chess Coach.
-4. On the welcome screen type your Chess.com username, check the mode it suggests, and press **Import my games**.
+**The easy way: one double-click.**
 
-Next time, just double-click `START-CHESS-COACH.bat` again. Close the black window to stop the app.
+1. **Download Chess Coach.** On the GitHub page press the green **Code** button, then **Download ZIP**. Right-click the ZIP, choose **Extract All**, and open the new folder. (Do not run it from inside the ZIP.)
+2. **Double-click `INSTALL-CHESS-COACH.bat`.** It does everything for you and tells you what it is doing:
+   - installs **Node.js** if you do not have it (Windows may ask permission: choose Yes);
+   - copies the app to `%LOCALAPPDATA%\ChessCoach` and downloads its parts, including the Stockfish engine;
+   - checks your PC and suggests **Full**, **Standard** or **Lite**. Press Enter to accept, or type 1, 2 or 3;
+   - for Full and Standard, installs **Ollama** and downloads the **Qwen** AI model (5.2 GB for Full, 1.4 GB for Standard; this is the slow part);
+   - puts a **Chess Coach** icon on your Desktop and Start menu.
+3. Press **Y** when it offers to open Chess Coach, type your Chess.com username, and press **Import my games**.
 
-If Windows shows "Windows protected your PC", press **More info**, then **Run anyway**. The file is a plain text script you can open in Notepad.
+Next time, double-click the **Chess Coach** icon on your Desktop. A black window stays open while the app runs; close it to stop the app.
+
+You can run the installer again whenever you like. It updates the app and keeps your games. To remove everything, double-click `UNINSTALL-CHESS-COACH.bat` (it keeps your games unless you type DELETE; Node.js and Ollama stay installed).
+
+If Windows shows "Windows protected your PC", press **More info**, then **Run anyway**. The installer is a plain text script you can open in Notepad.
+
+**The manual way** (if the installer does not work on your PC): install Node.js LTS from <https://nodejs.org>, then double-click `START-CHESS-COACH.bat` in the folder you extracted. The first run downloads the app's parts. Install Ollama yourself (see below) if you want the AI.
 
 ### Choosing a mode
 
@@ -48,6 +58,8 @@ On first launch the app checks your computer and recommends one of three modes. 
 Stockfish only ever uses about half of your processor cores at low priority, and the AI and Stockfish never run at the same moment. There are **Pause** and **Unload AI** buttons in the bottom left of the app.
 
 ### Turning on the AI coach (optional)
+
+The installer already does this for Full and Standard. If you chose Lite and want the AI later, or skipped it:
 
 1. Install **Ollama** from <https://ollama.com/download> and open it once (a llama icon appears near your clock).
 2. In Chess Coach choose **Ask Coach**. It shows the model's size and asks before it downloads anything.
@@ -69,6 +81,8 @@ Everything is in the Chess Coach folder: your games in `games`, your database in
 
 | What you see | What to do |
 | --- | --- |
+| The installer says "Node.js is still missing" | Close the window and run the installer again (Windows sometimes needs a fresh window to see a new program), or install the LTS version from <https://nodejs.org> yourself. |
+| The Qwen download stops partway | Run the installer again, or open **Ask Coach** and press the download button. It carries on where it stopped. |
 | "Node.js is not installed" or "too old" | Install the newest LTS from <https://nodejs.org>, then double-click the file again. |
 | Setup fails with network errors | Check your internet, and that antivirus or a firewall is not blocking `npm`. Run the file again. |
 | "Port 8765 is already in use" | Chess Coach is probably already open. Close the other black window, or restart the PC. |

@@ -15,7 +15,7 @@ export default async function render(view) {
       <div class="row"><button class="btn primary lg" id="go">Import my games ${icon('arrow')}</button></div>
     </div>`);
   const hw = await api.get('/api/hardware').catch(() => null);
-  if (hw) { mode = hw.recommended; const draw = () => modeCards($('#modes'), { hw, current: mode, onPick: (m) => { mode = m; draw(); } }); draw(); }
+  if (hw) { if (!state.settings.modeChosen) mode = hw.recommended; const draw = () => modeCards($('#modes'), { hw, current: mode, onPick: (m) => { mode = m; draw(); } }); draw(); }
   else $('#modes').textContent = 'Could not check your computer. Full mode is selected; you can change it in Settings.';
   $('#go').addEventListener('click', async () => {
     state.settings = await api.post('/api/settings', { username: $('#u').value.trim(), onboarded: true, mode });

@@ -61,6 +61,14 @@ Untested: the profile is tuned on one real account (about 37 reviewed games). Th
 - 🟡 **Not tested on the real chess.com website** (the sandbox cannot open it): the page address patterns and the "game over" markers (`.game-over-modal-container` and similar) are my best guess and Chess.com can change them. If the button does not appear, or auto mode does not fire at game end, tell me what the page looks like and I can fix the selectors. The button itself still works on any game page because the app decides what is finished
 - 🟡 Old games in your account use UUID-style ids in their links. The extension and the app accept both numeric and UUID ids, but I could not check which form Chess.com shows in the address bar for your current games
 
+## Installer (added after the six phases)
+
+Done: `INSTALL-CHESS-COACH.bat` + `scripts/install.ps1` (Node.js, copy to `%LOCALAPPDATA%\ChessCoach`, npm install, mode choice, Ollama, Qwen model, Desktop/Start-menu shortcuts, optional launch), `UNINSTALL-CHESS-COACH.bat` + `scripts/uninstall.ps1`, `scripts/install-helper.js` (recommend / set-mode / make-icon), 7 tests.
+
+Tested here (Linux, PowerShell 7): the script parses; the whole flow ran for Lite and for Standard against a fake `ollama` and a fake Ollama server (copy, npm install, helper calls, mode saved, existing files in `games/` kept). The shortcut step fails on Linux because there is no Desktop or Windows shell object, so it was not exercised.
+
+NOT tested (needs a real Windows PC): winget and MSI installs of Node.js, the Ollama download and signature check, `robocopy`, creating the `.lnk` shortcuts, running under Windows PowerShell 5.1, the uninstaller, and a real `ollama pull`.
+
 ## Summary of what has not been tested (needs your PC)
 1. `START-CHESS-COACH.bat` on Windows (written carefully, but I cannot run batch files here)
 2. Real Qwen through Ollama (the whole chat loop is tested against a fake Ollama only)

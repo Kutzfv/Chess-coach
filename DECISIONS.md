@@ -53,3 +53,12 @@ Choices made while building overnight (no questions were possible). Newest at th
 - Content script matches all of `www.chess.com/*` (not just game URLs) because Chess.com switches pages without reloading; it only reads the address and does nothing on non-game pages. It uses a shadow DOM so Chess.com's styles cannot break the button and the button cannot break the page.
 - All network calls go through the service worker, so the web page can never read the app's answers. The app allows the `chrome-extension://` origin on `/api/extension/*` only, and still requires the `X-ChessCoach` header. Any installed Chrome extension could call these two endpoints; the worst it can do is import your own finished games.
 - The auto-review setting lives in the extension (Chrome's synced storage), not in the app.
+
+## Installer
+
+- **Plain PowerShell + a .bat, no .exe.** `INSTALL-CHESS-COACH.bat` runs `scripts/install.ps1` with the policy bypass for that one run. A signed `.exe` installer needs a code-signing certificate (not free), and an unsigned one gets a louder Windows warning than a readable script. The script is ASCII only and uses no PowerShell 7 features, so it runs on the PowerShell that ships with Windows 10/11.
+- **Installs to `%LOCALAPPDATA%\ChessCoach`**, not wherever the ZIP was extracted, so deleting the Downloads folder cannot delete your games. Re-running updates the program files and never deletes anything (no mirror/purge copy; `data`, `games`, `backups`, `exports` are never copied from the download).
+- **Node.js:** winget first, then the official MSI from nodejs.org checked against its published SHA-256. **Ollama:** winget first, then `OllamaSetup.exe` from ollama.com, only run if its Windows signature is valid. Nothing else is downloaded and no downloaded text is run as a script.
+- **The mode is chosen with the same hardware rules the app uses** (`server/hardware.js`, via `scripts/install-helper.js`), so the installer and the first-run screen agree. The installer saves the choice and the first-run screen keeps it (`modeChosen`).
+- **The model download uses `ollama pull`** with up to three tries (it resumes). If it fails the app still installs and Ask Coach offers the same download later.
+- **Uninstaller** runs from a copy in TEMP so the app folder is not in use. It removes shortcuts and program files, keeps personal data unless you type DELETE, and leaves Node.js and Ollama alone because other programs may use them.
