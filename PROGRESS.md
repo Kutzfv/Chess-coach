@@ -71,6 +71,15 @@ Also tested: the app's full test suite (107 tests) and a server start pass under
 
 NOT tested (needs a real Windows PC): winget and MSI installs of Node.js, the Ollama download and signature check, `robocopy`, creating the `.lnk` shortcuts, clearing the downloaded-file mark with `Unblock-File`, running under Windows PowerShell 5.1, the uninstaller, and a real `ollama pull`.
 
+## Endless puzzles (added after the installer)
+
+Done and tested on the real Windows PC (Node v26.15.0): `scripts/build-puzzle-bank.js` built `static-data/puzzle-bank.json` (18,000 puzzles, 3,000 per band, 2.5 MB) from the real Lichess download (6.2 million puzzles read). `server/puzzlebank.js` plus 5 `/api/puzzles/*` routes; `web/js/pages/puzzles.js`; a card on the Train page. Six bands: 0–500, 500–1000, 1000–1500, 1500–2000, 2000–2500 (added; it was missing from the request, likely a typo), 2500–3000+.
+
+- 6 new automated tests: every band's puzzles are inside the band; a tenth of all puzzles replay as legal lines; no repeats within a band; wrong moves are refused 25 times in a row and the right line still works; any checkmating move counts; hints get more specific; the solution lists every move; the answer is never sent to the browser early.
+- Driven by hand in the built-in browser against the real app (throwaway data folder): hint 1, hint 2, wrong move (piece snaps back, "Not quite"), a correct two-move solve with the opponent's reply, "Solved!", Enter for the next puzzle, "Show me" (answer played out), Next puzzle, Train page card. No console errors.
+- Not tested: the `2000–2500` and `2500–3000+` bands by hand (covered only by the automated tests), long 4+ move puzzles by hand, pawn promotion by hand in the browser, a phone/small screen, and these puzzles do **not** count toward the daily streak or spaced repetition (left out on purpose to keep it simple).
+- Known: 3 older test files (`analysis`, `explain`, `import`) report a Windows-only error when they delete their temporary folder (the SQLite file is still open). Their individual tests pass. Not fixed yet.
+
 ## Summary of what has not been tested (needs your PC)
 1. `START-CHESS-COACH.bat` on Windows (written carefully, but I cannot run batch files here)
 2. Real Qwen through Ollama (the whole chat loop is tested against a fake Ollama only)

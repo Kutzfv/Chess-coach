@@ -195,6 +195,6 @@ export function exportData({ withPgn = false } = {}) {
 }
 export function wipeProfile() { run('DELETE FROM profile_items'); run("DELETE FROM memory WHERE kind IN ('advice','lesson')"); }
 export function wipeEverything() {
-  tx(() => { for (const t of ['puzzle_progress', 'puzzles', 'training_days', 'chat_messages', 'lessons', 'memory', 'profile_items', 'moves', 'analyses', 'tags', 'eval_cache', 'games']) run(`DELETE FROM ${t}`); run("DELETE FROM settings WHERE key LIKE 'kv:%'"); });
+  tx(() => { for (const t of ['puzzle_progress', 'puzzles', 'puzzle_bank_seen', 'training_days', 'chat_messages', 'lessons', 'memory', 'profile_items', 'moves', 'analyses', 'tags', 'eval_cache', 'games']) run(`DELETE FROM ${t}`); run("DELETE FROM settings WHERE key LIKE 'kv:%'"); });
   for (const f of fs.readdirSync(GAMES_DIR)) if (/\.pgn$/i.test(f)) fs.unlinkSync(path.join(GAMES_DIR, f));
 }

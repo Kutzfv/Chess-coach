@@ -20,6 +20,7 @@ Chess Coach runs **on your own Windows PC**. It pulls in your finished Chess.com
 - **Plain-English explanations without AI**: hanging pieces, missed free captures, missed mates, forks, pins, unsafe king moves. If the app cannot name a clear reason, it says so and just shows the better line.
 - **Player profile**: your recurring mistakes, strengths, openings and time habits, built from your games with links to the evidence. You can correct or delete anything.
 - **Training**: your own blunders become puzzles, plus 200+ drills (free pieces, mate in one, forks, pins, safe or not, basic checkmates), spaced repetition, a 10-minute daily session and a streak.
+- **Endless puzzles**: pick a difficulty (0–500 up to 2500–3000+) and keep going. Finish one and the next is already loaded. A wrong move says "Not quite" and lets you try again, as often as you like. **Hint** gives the idea, then the piece to move; **Show me** plays out the answer. 18,000 real, rated puzzles from the free Lichess puzzle collection; "difficulty" is the Lichess puzzle rating, which is not the same scale as a Chess.com rating.
 - **Progress**: blunders per game over time is the main number, with pieces lost, missed mates, accuracy, results, mistakes by game phase, time habits and your top three things to work on.
 - **Ask my coach** (optional): a free local AI that must look at your games and ask Stockfish, and whose moves are checked for legality and against Stockfish.
 - **Chrome extension** (optional): a "Review this game" button on finished Chess.com games.
@@ -117,4 +118,6 @@ If you have the native `stockfish.exe` (from <https://stockfishchess.org/downloa
 
 ## Licences
 
-Chess Coach is GPL-3.0-or-later. It includes Stockfish (GPL-3), chessground and its piece set (GPL-3, from Lichess), `chess.js` (BSD) and the Bricolage Grotesque and Instrument Sans fonts (SIL OFL). It does not use Chess.com artwork or branding.
+Chess Coach is GPL-3.0-or-later. It includes Stockfish (GPL-3), chessground and its piece set (GPL-3, from Lichess), `chess.js` (BSD) and the Bricolage Grotesque and Instrument Sans fonts (SIL OFL). The endless puzzles are a sample of the Lichess puzzle database, which is public domain (CC0). It does not use Chess.com artwork or branding.
+
+To refresh the puzzle bank (optional): download `lichess_db_puzzle.csv.zst` from <https://database.lichess.org/#puzzles> (about 300 MB), then run `node scripts/build-puzzle-bank.js path\to\lichess_db_puzzle.csv.zst`.

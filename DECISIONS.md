@@ -35,6 +35,13 @@ Choices made while building overnight (no questions were possible). Newest at th
 - Puzzle answers are validated on the server; the browser is only sent the question and the hints.
 - Positions where you were already clearly lost (win chance under 25%) are not turned into puzzles, and unexplained mistakes are only used if they were big (20+ points).
 
+## Endless puzzles
+- **Real rated puzzles, not generated ones.** Difficulty bands need ratings, and inventing ratings would be made-up data. The bank is a random sample of the Lichess puzzle database (CC0, free, solutions verified by Stockfish on Lichess's side). Only puzzles with 150+ plays, a stable rating (deviation 100 or less) and popularity 70+ are kept, 3,000 per band, shuffled with a fixed seed so rebuilding gives the same bank. Committed to the repo (2.5 MB, no personal data); the 311 MB download is only needed to refresh it.
+- **"Infinite" means no repeats until the band is used up, then it starts over.** 3,000 per band is more than a normal player gets through; the full database would be 6 million but not worth a 300 MB install.
+- **Answers stay on the server.** The browser gets the position after the opponent's first move and checks each move through `/api/puzzles/check`. Unlimited tries, nothing is stored about wrong attempts. Like Lichess, any move that checkmates counts as correct.
+- **Hints use only real data:** the puzzle's theme tag in plain English, then the piece and square to move. No invented explanations. "Show me" is the third level.
+- **Bands are "puzzle difficulty", not Chess.com Elo.** A 0–500 band exists but is small and very easy (Lichess puzzle ratings start near 400). Not connected to streaks or spaced repetition for now.
+
 ## Dashboard
 - The headline is blunders per game, as asked, shown as the latest 10 games against the 10 before, plus a 5-game rolling line. Fewer than 5 reviewed games shows a "numbers settle after about 10" note instead of a trend.
 - Time habits show the share of mistakes by seconds spent. The page states that hard positions take longer, so it never says slower play causes mistakes.
