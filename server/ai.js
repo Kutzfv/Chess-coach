@@ -9,6 +9,7 @@ import { MODES } from './config.js';
 import { gate } from './gate.js';
 import { emit } from './events.js';
 import { TOOLS, runTool, checkMoveWithEngine } from './aitools.js';
+import { prepare } from './aiprep.js';
 
 export const MAX_TOOL_ROUNDS = 6;
 const base = () => getSettings().ollamaUrl.replace(/\/+$/, '');
@@ -163,6 +164,8 @@ export async function ask(question, send, { thread = 'main' } = {}) {
   const ctx = { fens: [], gameIds: new Map(), opened: new Set(), limited: [], toolsUsed: [] };
   let answer = '';
   try {
+    // a named game or opening is looked up first, so Qwen starts from Stockfish's numbers instead of its memory
+    try { const notes = await prepare(question, ctx, (name, args) => send({ type: 'tool', name, args })); if (notes) messages[messages.length - 1].content += '\n\n' + notes; } catch { /* Qwen still has its tools */ }
     for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
       const { content, calls } = await generate(messages, (t) => send({ type: 'token', text: t }));
       if (!calls.length || round === MAX_TOOL_ROUNDS) { answer = strip(content); break; }

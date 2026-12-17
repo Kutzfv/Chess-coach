@@ -149,3 +149,10 @@ Choices made while building overnight (no questions were possible). Newest at th
 - **A new account fetches its games straight away** (the same full import the welcome screen does); to avoid a surprise download of a long history, nothing is imported until you add the name.
 - **The AI coach prompt** no longer says "a beginner rated 200 to 500" for everyone. It uses the average rating of the account's last ten games, so studying a stronger player does not get beginner wording.
 - **Backups** are named after the account.
+
+## Ask Coach: look things up before Qwen answers
+- **The app runs the lookups, not Qwen.** A small model often skips tool calls, so `server/aiprep.js` runs the same tools (`get_game`, `run_stockfish`) when the question names a game ("game 42", "last/most recent loss") or a known opening, and appends the results to the question as "notes from the app". The saved chat keeps only what you typed. If the lookup fails, Qwen simply answers as before.
+- **Openings are a move-order list, never analysis.** `server/openings.js` holds 24 openings as move lists only. Every score and best move comes from Stockfish at the current mode's depth. Two positions per opening (after the signature move and after the usual reply) so both "play it" and "play against it" are covered. At most 2 openings per question.
+- **Positions it looked at count as checked.** They go into the same list the post-answer move check uses, and the "answered without looking" warning is not shown when a lookup happened.
+- **Not done:** sending bad moves back to Qwen to rewrite (option 3) and written opening notes (option 4). Reviews do not use Qwen and are unchanged.
+- **Ask Coach chat layout (Claude/ChatGPT style).** The chat page fills the window height (a negative bottom margin cancels the page's bottom padding), messages scroll in a centred 760 px column, and the composer is docked under it. The "You / Coach" labels and the card are gone; the coach's answer has no bubble. Only the chat screen changed.

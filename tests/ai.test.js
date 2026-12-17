@@ -142,3 +142,36 @@ test('model downloads report progress and finish', async () => {
 test('chat history is stored and can be cleared', () => {
   assert.ok(AI.history().length >= 4); assert.equal(AI.history().at(-1).role, 'assistant'); AI.clearHistory(); assert.equal(AI.history().length, 0);
 });
+
+// ---------- looked up before Qwen answers (named games and openings)
+const lastUser = (req) => req.messages.filter((m) => m.role === 'user').at(-1).content;
+test('every opening in the list is a legal move order, and its checkpoints name who is to move', async () => {
+  const { OPENINGS, checkpoints, findOpenings } = await import('../server/openings.js');
+  for (const o of OPENINGS) { const cps = checkpoints(o); assert.equal(cps.length, 2, o.name); assert.ok(['White', 'Black'].includes(cps[0].toMove) && cps[0].toMove !== cps[1].toMove, o.name); }
+  assert.deepEqual(findOpenings('How do I play against the Caro-Kann?').map((o) => o.name), ['Caro-Kann Defence']);
+  assert.deepEqual(findOpenings('Najdorf or Dragon?').map((o) => o.name), ['Najdorf Sicilian', 'Dragon Sicilian']);
+  assert.equal(findOpenings('any tips?').length, 0);
+});
+test('an opening question gets Stockfish positions first, and counts as having used Stockfish', async () => {
+  reset(); fake.script = [{ content: 'Play d4 and take space.' }];
+  const r = await AI.ask('How do I play against the Caro-Kann?', send);
+  const q = lastUser(fake.requests[0]);
+  assert.match(q, /Caro-Kann Defence, main positions checked by Stockfish/); assert.match(q, /1\.e4 c6 \(White to move\): Stockfish's best is/);
+  assert.ok(r.tools.includes('run_stockfish')); assert.ok(!r.notes.some((n) => /without looking/.test(n)));
+  assert.ok(events.some((e) => e.type === 'tool' && e.name === 'run_stockfish'));
+  assert.ok(r.checks.some((c) => c.san === 'd4' && c.status !== 'unverified'), 'the move it quotes is checked against those positions');
+  assert.ok(!AI.history().some((m) => /Notes from the app/.test(m.content)), 'the saved chat shows only what the player typed');
+});
+test('a game question hands Qwen the saved review first, and links the game', async () => {
+  reset(); fake.script = [{ content: `In game ${id} you gave away your queen early.` }];
+  const r = await AI.ask(`Why did I lose game ${id}?`, send);
+  const q = lastUser(fake.requests[0]); assert.match(q, new RegExp(`Game ${id}, already looked up`)); assert.match(q, /biggest_mistakes/);
+  assert.ok(r.tools.includes('get_game')); assert.deepEqual(r.games.map((g) => g.id), [id]);
+  reset(); fake.script = [{ content: 'Look at your queen moves.' }];
+  await AI.ask('Look at my most recent loss. What went wrong?', send); assert.match(lastUser(fake.requests[0]), new RegExp(`Game ${id}, already looked up`));
+  reset(); fake.script = [{ content: 'Sorry.' }]; await AI.ask('Why did I lose game 99999?', send); assert.doesNotMatch(lastUser(fake.requests[0]), /already looked up/);
+});
+test('a general question is left alone: no lookups, so the "general advice" warning stays', async () => {
+  reset(); fake.script = [{ content: 'Keep your pieces safe.' }];
+  const r = await AI.ask('Any tips?', send); assert.equal(lastUser(fake.requests[0]), 'Any tips?'); assert.ok(r.notes.some((n) => /without looking/.test(n)));
+});

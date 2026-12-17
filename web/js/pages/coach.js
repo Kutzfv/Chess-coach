@@ -59,14 +59,13 @@ const progress = (p) => { const pc = p.total ? Math.round((p.completed / p.total
 
 async function chatView(view, head, ai) {
   const { messages } = await api.get('/api/coach/history');
-  mount(view, html`<div class="coach-page">${hero(true)}
-    <div class="chat">
+  mount(view, html`<div class="coach-page chatpage">
       <div class="chat-log" id="log" role="log" aria-live="polite"></div>
-      <form class="chat-form" id="form"><textarea class="input" id="q" rows="1" maxlength="2000" placeholder="Ask about your games, your habits, or a position…" aria-label="Your question"></textarea><button class="btn primary" id="send" type="submit">${icon('arrow')} Ask</button></form>
-      <div class="chat-foot"><span>Model: ${ai.model}. ${ai.loaded ? 'Awake now. It goes to sleep after a quiet minute.' : 'Asleep. The first answer takes a little longer.'}</span><span class="row" style="gap:6px"><button class="btn ghost sm" id="unload">Unload AI now</button><button class="btn ghost sm" id="clear">Clear chat</button></span></div>
-    </div></div>`);
+      <div class="composer"><form class="chat-form" id="form"><textarea class="input" id="q" rows="1" maxlength="2000" placeholder="Ask about your games, your habits, or a position…" aria-label="Your question"></textarea><button class="send" id="send" type="submit" aria-label="Ask">${icon('arrow')}</button></form>
+      <div class="chat-foot"><span>Model: ${ai.model}. ${ai.loaded ? 'Awake now. It goes to sleep after a quiet minute.' : 'Asleep. The first answer takes a little longer.'}</span><span class="row" style="gap:6px"><button class="btn ghost sm" id="unload">Unload AI now</button><button class="btn ghost sm" id="clear">Clear chat</button></span></div></div>
+    </div>`);
   const log = $('#log'); let busy = false; let ctl = null;
-  const bubble = (m) => html`<div class="msg ${m.role}"><div class="who">${m.role === 'user' ? 'You' : 'Coach'}</div><div class="body">${fmt(m.content)}</div>${m.meta ? extras(m.meta) : ''}</div>`;
+  const bubble = (m) => html`<div class="msg ${m.role}"><div class="body">${fmt(m.content)}</div>${m.meta ? extras(m.meta) : ''}</div>`;
   const draw = () => {
     mount(log, messages.length ? html`${messages.map(bubble)}` : html`<div class="chat-empty"><div class="art">${icon('coach')}</div><h3>Ask me anything about your chess</h3><p class="muted">I look at your reviewed games and Stockfish before I answer. If there is not enough data I will say so.</p><div class="chips">${STARTERS.map((s) => html`<button class="chip" data-starter="${s}">${s}</button>`)}</div></div>`);
     log.scrollTop = messages.length ? log.scrollHeight : 0;   // an empty chat shows its intro from the top
@@ -75,7 +74,7 @@ async function chatView(view, head, ai) {
   async function send(text) {
     if (busy || !text.trim()) return; busy = true; $('#send').disabled = true;
     messages.push({ role: 'user', content: text }); draw();
-    const el = document.createElement('div'); el.className = 'msg assistant live'; el.innerHTML = '<div class="who">Coach</div><div class="steps"></div><div class="body"><span class="thinking"><i></i><i></i><i></i></span></div>'; log.append(el); log.scrollTop = log.scrollHeight;
+    const el = document.createElement('div'); el.className = 'msg assistant live'; el.innerHTML = '<div class="steps"></div><div class="body"><span class="thinking"><i></i><i></i><i></i></span></div>'; log.append(el); log.scrollTop = log.scrollHeight;
     let acc = ''; ctl = new AbortController();
     try {
       const res = await fetch('/api/coach/chat', { method: 'POST', signal: ctl.signal, headers: { 'X-ChessCoach': '1', 'Content-Type': 'application/json' }, body: JSON.stringify({ message: text }) });

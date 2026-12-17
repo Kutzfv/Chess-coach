@@ -102,7 +102,7 @@ Done and tested on the real Windows PC (Node v26.15.0): `scripts/build-puzzle-ba
 
 **What is next:** (1) get the installer's real error text from you; (2) decide whether endless puzzles should count toward the daily streak; (3) open a new pull request for the branch into `main` (PR #1 was already merged without these commits); (4) try the two hardest bands, a promotion puzzle and a phone-size screen by hand.
 
-## Sounds (added after the review fixes) — NOT committed yet
+## Sounds (added after the review fixes) (committed and merged)
 
 Built: `shared/sounds.js` (which sound a move gets, from its notation), `web/js/sound.js` (made in the browser with Web Audio; optional own files from `data/sounds`), `GET /api/sounds` + `/user-sounds`, a Settings switch and "Play a test" button, `soundOn` now defaults to on. Hooked into game review (stepping, exploring, retry), the endless puzzles and the older drill screens.
 
@@ -112,16 +112,16 @@ Tested here (real app, real Chromium pane, Windows): the right sound fires for e
 
 **Why not Chess.com's own sounds:** they are copyrighted and this repository is public, so they are not downloaded or bundled. If you want them, put your own copies in `data/sounds` (see README).
 
-## Look and feel pass (black & gold) — NOT committed yet
+## Look and feel pass (black & gold) (committed and merged)
 
 Done: black/yellow palette, all outlines removed, one shared fade-up entrance for every page, board theme Onyx by default, smooth piece drag/settle, 180 ms move animation. Tests: 117 pass. Checked in the real app: Today, Review, Puzzles and Settings screens look right; computed styles confirm the yellow active menu item; a measured fast flick (300 px in 120 ms) trails the cursor by about 100-160 px and catches up ~100 ms after you stop, piece scales to 1.14 while dragging.
 
 Not tested: a real mouse drag by a person (Chessground ignores scripted mouse events, so I measured the smoothing with the CSS directly); every page screenshot (only four looked at: Library, Progress, Profile, Ask Coach, Welcome and the review side panels have not been looked at after the border removal); phone layout; the entrance on slow pages; whether the drag glide feels right (tune the .09s in board.css). Existing users who saved the Jade board keep it.
 
-## App colour themes — NOT committed yet
+## App colour themes (committed and merged)
 Seven dark palettes via CSS variables (data-ui). Tested: in the real app, clicking Midnight changes the surface and accent colours, saves the setting and survives reload; chart markers follow the accent. Not looked at: Jade, Walnut, Slate, Rose and Paper on screen (only built from the same variables), text contrast on each, the first-paint flash on a slow machine, phone layout.
 
-## Drag centring fix + click bobble — NOT committed yet
+## Drag centring fix + click bobble (committed and merged)
 Fixed the off-centre drag (see DECISIONS). Checked in the real app by placing a lifted piece with Chessground's own position formula at the top-left, middle and bottom-right: centre is 0 px off the cursor everywhere, size 1.14x. A real click on a piece starts the hop animation and shows its move dots. Not tested: a person's real drag, the hop feeling right (tune the numbers in createBoard in board.js), touch screens, the hop on review's explore mode.
 
 
@@ -131,29 +131,35 @@ Fixed the off-centre drag (see DECISIONS). Checked in the real app by placing a 
 4. Native `stockfish.exe` auto-detection; Windows hardware detection; Windows file watching and file names
 5. Whether drill difficulty and the profile's thresholds feel right for a 200-500 player
 
-## Moving background — NOT committed yet
+## Moving background (committed and merged)
 Ported Kokonut's flow-field to web/js/flowfield.js; it is the background of the whole app, takes the App colour theme's accent, and has a Settings switch. Tested in the real app: canvas appears and paints; colour changes Midnight, Rose, Gold; the switch removes and restores it and is saved across reload; simulated mouse moves and a click cause no errors and stir the wind. Not tested: CPU/battery cost over time (not measured), a real mouse, phones, the reduced-motion still frame, text legibility over the streaks on every page (only Today and Settings looked at), a 4K screen.
 
-## Evaluation bar — NOT committed yet
+## Evaluation bar (committed and merged)
 Rebuilt like Chess.com's (see DECISIONS). Checked in the real app over 24 positions, normal and flipped: the number is on the right side, horizontal, and readable (contrast checked by measuring) every time; looked at two screenshots. Not tested: mate scores (M3) on screen, very small phone layout, whether 0.3 s feels responsive enough (tune in pages.css), the live-analysis bar while exploring your own moves.
 
-## Promotion picker fix — NOT committed yet
+## Promotion picker fix (committed and merged)
 The four promotion boxes were empty because the picker sat outside the .cg-wrap element, and Chessground only draws piece pictures inside it. It now carries the cg-wrap class. Checked on a throwaway board: all four boxes show queen, rook, bishop and knight (76 px each) and clicking the queen reports promotion q. Not tested: a real drag onto the last rank in the puzzle or review screens, black promotions, the picker on a phone.
 
-## Game review tab + faster page entrance — NOT committed yet
+## Game review tab + faster page entrance (committed and merged)
 Done and checked in the real app on a copy of your real database: tab renamed, 58-row list for a real 116-ply game, filters (47 good / 11 mistakes), row click jumps and keeps the tab, current row stays in view while stepping 40 plies, one scroll area. Entrance animation shortened. Not tested: unreviewed games on this tab (shows the old placeholder text), games with no player colour, phone width, and whether the new speed feels fast enough on your PC. I could not reproduce a slow load, so if it still feels slow tell me which screen.
 
-## Faster reviews (engine pool) — NOT committed yet
+## Faster reviews (engine pool) (committed and merged)
 See DECISIONS. Checked: benchmark old vs new code on the same game in all three modes (depth and accuracy match), a new test for concurrent searches, full suite, and the real app on a copy of your database: a 91-move game reviewed in Full mode in about 10 s with the progress bar moving, cancel mid-review, switching mode mid-session (old engines replaced, none left behind), live analysis during a review and while paused. Not tested: a PC with less RAM or fewer cores than this one (6 engines here), a native Stockfish.exe in engine/ with the pool, long runs of many games in a row (memory over hours), the installed copy (needs the installer re-run).
 
-## Review page in the Chess.com layout — NOT committed yet
+## Review page in the Chess.com layout (committed and merged)
 See DECISIONS. Checked in the real app on a copy of your database: desktop sizes 1600x940 and 1280x720 (measured: two columns, panel as tall as the board column, nothing overflowing), the stacked layout at 800 px (looked at the panel and board in screenshots), a blunder / best move / start position (coach bubble and list heights adapt), Next and the four nav buttons, disabled at the ends, tabs, graph click, favorite, info and notes dialogs, retry mode hiding Next, an unreviewed game. Not tested: how it looks at full size on your monitor (the preview pane here shows a 1600 px window scaled down, so I judged fine detail at the 800 px size), phones, the Ask Coach and Today pages (untouched), the real Chess.com layout side by side, keyboard-only use of the new buttons.
 
-## Ask Coach page, centred — NOT committed yet
+## Ask Coach page, centred (committed and merged)
 See DECISIONS. All four screens (chat, AI off, Ollama not running, model download) now sit in one centred column with the title and coach icon centred, and the chat is one card that fills the height, with the box pinned at the bottom. Also fixed the wording: it said "off in Lite mode" and showed an empty "()" even when you were in Full mode with the AI switched off. Checked in the real app on a copy of your database at 1920x1000, 1000x760 and 390x800: measured the content as exactly centred (0 px off) on all four screens, empty-chat intro centred in the log, no page scrolling or sideways overflow, form visible on a phone, the Lite-mode and switched-off wording, and the download and not-running screens (forced by pointing the copy at an absent model / wrong Ollama address). Not tested: a real conversation with the AI (the model was never asked a question here, so long-answer scrolling, the typing dots and the Stockfish-checked move lines are unchecked after the layout change), light use of the other themes, keyboard-only use.
 
-## Multiple accounts — NOT committed yet
+## Multiple accounts (committed and merged)
 See DECISIONS. A new computer now asks for a Chess.com username (empty box, checked with Chess.com) on the welcome screen. Settings has an Accounts section: add a username (checked with Chess.com), switch between accounts, delete one (with a confirmation). Each account has its own database and games folder; computer settings (mode, colours, sounds, Ollama) are shared. The sidebar shows whose account is open. Tests: 8 new (127 in all pass): data kept apart, settings shared, bad/unknown/duplicate names, removal (never the open account, never the last, the first account's removal keeps the others' PGN files), the API, and upgrading an old coach.db. Checked in the real app on a copy of your database (it upgraded to the first account with its 145 games, 42 reviews and settings intact; added and switched to and deleted a second account; the old account was untouched; switching in the middle of a review stopped it cleanly and wrote nothing into the other account) and on an empty data folder acting as a new computer (welcome screen, error messages). Not tested: the installer on a second PC; two browser tabs open at once (the reload-on-switch event); a real sync for a second account (I avoided downloading a stranger's whole history, the sync code is the same one your account uses); the first-sync toast after adding; phones; very large accounts in the list; Windows locking the database file when deleting an account that was opened earlier in the same run.
+
+## Ask Coach looks things up first (named games and openings)
+Before Qwen answers, the app now does two lookups itself and puts the results under your question: (1) if you name a game ("game 42", "my last loss") it opens that game's saved Stockfish review; (2) if you name one of 24 common openings (Caro-Kann, Italian, Najdorf, London…) it has Stockfish look at the position after the opening's signature move and after the usual reply. Qwen is told to use those notes, and the moves it writes are still checked afterwards. Reviews are untouched. Tests: 4 new (131 in all pass): every opening's move order is legal, an opening question reaches Qwen with real Stockfish lines and the saved chat shows only your words, a game question hands over the review and links the game, "my most recent loss" finds the game, an unknown game id is ignored, a general question is left alone. Not tested: a real conversation with Qwen (the model is faked in tests, so whether it actually follows the notes is unknown), how long the extra Stockfish lookups feel before the first word on your PC (two short searches per opening), openings not in the list (they still fall back to Qwen's memory plus the warning), "game 3" typed in some other sense being read as game 3 in your library.
+
+## Ask Coach looks like a normal chat app
+The chat page is now laid out like Claude or ChatGPT: no title or card, your messages in a rounded bubble on the right, the coach's answers as plain text on the left, a rounded box docked at the bottom with a round gold send button, and the model / Unload / Clear line under it in small text. The chat scrolls above the box; the page itself never scrolls. Other Ask Coach screens (AI off, Ollama not running, download) are unchanged. Checked in the real app on a copy of your database with the real qwen3.5:4b model: the empty screen, one real question ("most recent loss") end to end (the new lookups ran, the answer streamed in and linked game 144), and a phone-sized window (box and nav bar do not overlap, no page scroll). Not tested: very long answers scrolling, a long chat history, whether the answer's chess claims were correct (I did not check the Qwen answer against the game), other colour themes, a real phone.
 
 ## Next (what I would do after you have tried it)
 1. You: install Node LTS, double-click `START-CHESS-COACH.bat`, confirm your username, import, let the first reviews finish (or press **Review all** on the Today page), do one Train session
