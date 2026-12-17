@@ -4,7 +4,7 @@ import { api } from '../api.js';
 import { state, refreshStatus } from '../app.js';
 
 const TOOL_TEXT = { search_games: 'Looked through your games', get_game: 'Opened a game review', read_profile: 'Read your profile', list_lessons: 'Checked saved lessons', run_stockfish: 'Asked Stockfish', check_move: 'Checked a move with Stockfish', remember: 'Saved a note to remember', save_lesson: 'Saved a lesson' };
-const STARTERS = ['What am I doing wrong most often?', 'Look at my most recent loss. What went wrong?', 'What should I practise today?', 'How have I improved lately?'];
+const STARTERS = ['What am I doing wrong most often?', 'Look at my most recent loss. What went wrong?', 'What should I practice today?', 'How have I improved lately?'];
 const gb = (n) => (n ? (n / 1e9).toFixed(1) + ' GB' : '');
 
 /** Small, safe formatter: paragraphs, bullets, **bold**. */

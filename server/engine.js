@@ -114,7 +114,7 @@ class EngineManager {
   }
 
   /**
-   * Analyse a position. priority: 'interactive' (a person is waiting) or 'background' (game reviews).
+   * Analyze a position. priority: 'interactive' (a person is waiting) or 'background' (game reviews).
    * Returns { fen, depth, lines:[{multipv, score, pv(uci[]), depth}], best, cached }.
    */
   analyse(fen, { depth, multipv = 1, movetime = 0, priority = 'background', useCache = true } = {}) {

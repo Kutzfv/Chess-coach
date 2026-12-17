@@ -102,7 +102,7 @@ test('library: search, filters and sorting', () => {
   assert.ok(listGames({ tc: 'rapid' }).total > 0); assert.equal(listGames({ tc: 'bullet' }).total, 0);
   assert.ok(listGames({ sort: 'opponent', dir: 'asc' }).games.length > 0);
 });
-test('library: favourites, tags, notes, side correction and delete (file removed too)', () => {
+test('library: favorites, tags, notes, side correction and delete (file removed too)', () => {
   const id = listGames({}).games[0].id;
   patchGame(id, { favorite: true, tags: ['Hung Queen', 'hung queen', ' endgame '], notes: 'revenge game' });
   const g = getGame(id);

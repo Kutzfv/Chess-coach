@@ -12,7 +12,7 @@ export const THEMES = [
   { id: 'rose', name: 'Rose', light: '#f1dede', dark: '#b27e90' },
   { id: 'paper', name: 'Paper', light: '#f2efe7', dark: '#8d929c' },
 ];
-// App colours: the standard is black & gold; the others borrow a board's colours but stay dark.
+// App colors: the standard is black & gold; the others borrow a board's colors but stay dark.
 export const UI_THEMES = [
   { id: 'gold', name: 'Black & Gold', bg: '#141414', accent: '#f4bd2e' },
   { id: 'jade', name: 'Jade', bg: '#101b17', accent: '#6fcfae' },
@@ -25,7 +25,7 @@ export const UI_THEMES = [
 export const applyUi = (id) => {
   const ui = UI_THEMES.some((t) => t.id === id) ? id : 'gold';
   document.documentElement.dataset.ui = ui;
-  try { localStorage.setItem('cc-ui', ui); } catch { /* private mode: the colours just apply a moment later next time */ }
+  try { localStorage.setItem('cc-ui', ui); } catch { /* private mode: the colors just apply a moment later next time */ }
 };
 export const applyTheme = (id) => { document.documentElement.dataset.board = id || 'onyx'; };
 

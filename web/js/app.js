@@ -34,7 +34,7 @@ async function route() {
   view.innerHTML = '';
   // Every block the page puts on screen fades up when it appears (see .view-enter in app.css), however long loading took.
   view.className = 'view-enter';
-  // Show the grey placeholder only if the page is slow, so quick pages do not flash it.
+  // Show the gray placeholder only if the page is slow, so quick pages do not flash it.
   const slow = setTimeout(() => view.firstElementChild || mount(view, html`<div class="skeleton" style="height:52px;width:280px;margin-bottom:22px"></div><div class="skeleton" style="height:360px"></div>`), 250);
   try {
     const mod = await loader();

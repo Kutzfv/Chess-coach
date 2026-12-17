@@ -1,4 +1,4 @@
-// Edit a game's favourite / tags / notes / "which side was me".
+// Edit a game's favorite / tags / notes / "which side was me".
 import { html, modal, toast, confirmDialog, esc, $ } from './ui.js';
 import { api } from './api.js';
 

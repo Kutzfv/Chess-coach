@@ -27,7 +27,7 @@ cg-board square.check { background: radial-gradient(ellipse at center, rgba(255,
    makes it glide a little behind the cursor and ease to a stop when the cursor does (a long ease-out curve: each frame restarts it, so it trails by about 70 ms while moving and settles softly over ~0.3 s), and the same transition lets it settle onto its square when
    you let go. Pieces that Chessground is already animating (.anim) are left alone. */
 .cg-wrap piece:not(.anim) { transition: transform .2s cubic-bezier(.2,.75,.25,1), width .15s var(--ease), height .15s var(--ease), margin .15s var(--ease); }
-/* A lifted piece is made bigger by growing its box around its centre (14.25% = 12.5% x 1.14). Do NOT use the CSS
+/* A lifted piece is made bigger by growing its box around its center (14.25% = 12.5% x 1.14). Do NOT use the CSS
    "scale" property here: it multiplies the position Chessground sets, so the piece drifts off the cursor more the
    further it is from the top-left corner. */
 .cg-wrap piece.dragging { transition: transform .32s cubic-bezier(.2,.75,.25,1), width .15s var(--ease), height .15s var(--ease), margin .15s var(--ease); width: 14.25%; height: 14.25%; margin: -.875% 0 0 -.875%; filter: drop-shadow(0 14px 12px rgba(0,0,0,.45)); }

@@ -5,7 +5,7 @@ import { safeName, gameFileName } from '../server/filenames.js';
 test('forbidden Windows characters are removed', () => {
   assert.equal(safeName('a<b>c:d"e/f\\g|h?i*j'), 'abcdefghij');
 });
-test('reserved device names are neutralised', () => {
+test('reserved device names are neutralized', () => {
   for (const n of ['CON', 'prn', 'Aux', 'NUL', 'COM1', 'lpt9']) assert.notEqual(safeName(n).toLowerCase(), n.toLowerCase());
 });
 test('trailing dots and spaces, leading dots, empty names', () => {

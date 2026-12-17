@@ -29,11 +29,11 @@ async function hub(view) {
           <div class="bartrack big"><i style="width:${pct}%"></i></div>
           <span class="dim" style="font-size:13px">${S.due ? plural(S.due, 'puzzle') + ' ready to review. ' : ''}${S.best > S.streak ? `Your best streak is ${S.best}.` : ''}</span></div>
       </div>
-      <a class="btn primary lg" href="#/train?theme=mix">${icon('target')} ${S.today.solved ? 'Keep practising' : `Start today's ${S.goalMinutes}-minute session`}</a>
+      <a class="btn primary lg" href="#/train?theme=mix">${icon('target')} ${S.today.solved ? 'Keep practicing' : `Start today's ${S.goalMinutes}-minute session`}</a>
     </div>
     <section class="panel" style="margin-top:18px"><div class="row spread wrap"><div><h2>Endless puzzles</h2><p class="muted" style="margin:4px 0 0">Pick a difficulty and keep going: as many tries, hints and fresh puzzles as you like. From the free Lichess puzzle collection.</p></div><a class="btn" href="#/train?band=any">${icon('target')} Surprise me</a></div>
       <div class="row wrap" style="gap:8px;margin-top:14px">${BANDS.map((b) => html`<a class="btn" href="#/train?band=${b.key}" title="${b.blurb}">${b.label}</a>`)}</div></section>
-    ${S.blunders.total ? html`<section class="panel row spread wrap" style="margin-top:18px"><div><h2>From your own games</h2><p class="muted" style="margin:4px 0 0">${plural(S.blunders.total, 'position')} where you went wrong, ready to try again. ${S.blunders.mastered} mastered.</p></div><a class="btn" href="#/train?theme=blunder">${icon('retry')} Practise my mistakes</a></section>` : ''}
+    ${S.blunders.total ? html`<section class="panel row spread wrap" style="margin-top:18px"><div><h2>From your own games</h2><p class="muted" style="margin:4px 0 0">${plural(S.blunders.total, 'position')} where you went wrong, ready to try again. ${S.blunders.mastered} mastered.</p></div><a class="btn" href="#/train?theme=blunder">${icon('retry')} Practice my mistakes</a></section>` : ''}
     <div class="page-head" style="margin:30px 0 14px"><div><h2>Drills</h2><div class="sub">${totalPuz} positions checked by Stockfish. New levels unlock as you improve.</div></div></div>
     <div class="grid three drills">${S.themes.map((t) => html`<a class="drill panel" href="#/train?theme=${t.key}">
       <div class="row spread"><h3>${t.title}</h3><span class="chip ${t.level > 1 ? 'brass' : ''}" title="Harder puzzles unlock after every 6 correct answers">Level ${t.level}</span></div>
@@ -45,7 +45,7 @@ async function hub(view) {
 async function session(view, theme) {
   const S = await api.get(`/api/training/session?theme=${encodeURIComponent(theme)}`);
   if (!S.puzzles.length) {
-    mount(view, html`<div class="page-head"><h1>Train</h1></div>${emptyState({ art: 'puzzle', title: 'Nothing to practise here yet', body: theme === 'blunder' ? 'Mistakes from your reviewed games turn into puzzles automatically. Review a few games first.' : 'You have finished everything available at your current level. Come back tomorrow for reviews.', action: html`<a class="btn primary" href="#/train">Back to training</a>` })}`);
+    mount(view, html`<div class="page-head"><h1>Train</h1></div>${emptyState({ art: 'puzzle', title: 'Nothing to practice here yet', body: theme === 'blunder' ? 'Mistakes from your reviewed games turn into puzzles automatically. Review a few games first.' : 'You have finished everything available at your current level. Come back tomorrow for reviews.', action: html`<a class="btn primary" href="#/train">Back to training</a>` })}`);
     return;
   }
   const P = S.puzzles; let i = 0, right = 0, t0 = 0, hints = 0, board = null, answered = false, timer = null; const missed = [];

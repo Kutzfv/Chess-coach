@@ -17,7 +17,7 @@ export const TOOLS = [
   fn('read_profile', "The player's profile: recurring mistakes, strengths, openings, goals. Check it before giving advice about habits.", {}),
   fn('list_lessons', 'Lessons saved earlier, so they can be reused.', {}),
   fn('run_stockfish', 'Ask Stockfish about a position. Returns the best move and the main line. Use it before suggesting any move.', { fen: { type: 'string', description: 'full FEN' }, depth: { type: 'integer' } }, ['fen']),
-  fn('check_move', 'Check whether a move is legal and how good it is according to Stockfish. Use it before praising or criticising a move.', { fen: { type: 'string' }, move: { type: 'string', description: 'SAN like Nf3 or UCI like g1f3' } }, ['fen', 'move']),
+  fn('check_move', 'Check whether a move is legal and how good it is according to Stockfish. Use it before praising or criticizing a move.', { fen: { type: 'string' }, move: { type: 'string', description: 'SAN like Nf3 or UCI like g1f3' } }, ['fen', 'move']),
   fn('remember', 'Save a goal, preference or note the player asked you to keep.', { kind: { type: 'string', enum: ['goal', 'preference', 'note'] }, text: { type: 'string' } }, ['kind', 'text']),
   fn('save_lesson', 'Save a short lesson you wrote so it can be reused later.', { title: { type: 'string' }, body: { type: 'string' }, game_ids: { type: 'array', items: { type: 'integer' } } }, ['title', 'body']),
 ];

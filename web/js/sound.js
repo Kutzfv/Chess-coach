@@ -1,6 +1,6 @@
 // Chess sounds, made in the browser: no sound files, nothing copyrighted.
 // To use your own sounds instead, put files named move, capture, castle, promote, check, checkmate,
-// correct, wrong or solved (.mp3 .wav .ogg .m4a) in the "data/sounds" folder. Any you leave out stay synthesised.
+// correct, wrong or solved (.mp3 .wav .ogg .m4a) in the "data/sounds" folder. Any you leave out stay synthesized.
 import { state } from './app.js';
 import { soundFor } from '/shared/sounds.js';
 

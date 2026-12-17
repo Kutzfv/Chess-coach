@@ -133,7 +133,7 @@
 @media (max-width: 1000px) { .today-grid { grid-template-columns: 1fr; } }
 
 /* ---- Ask my coach ---- */
-/* Ask Coach: one centred column. */
+/* Ask Coach: one centered column. */
 .coach-page { width: 100%; max-width: 860px; margin: 0 auto; display: grid; gap: 22px; align-content: start; }
 .coach-page.center-all { min-height: calc(100vh - 130px); align-content: center; }
 .coach-hero { display: grid; justify-items: center; text-align: center; gap: 10px; } .coach-hero .sub { color: var(--muted); max-width: 58ch; margin: 0; } .coach-hero h1 { margin: 0; }

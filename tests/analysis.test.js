@@ -65,7 +65,7 @@ test('review of a stalemate ending and a resignation do not crash and score the 
   const RS = await analyzeGame(rr);
   assert.ok(RS.counts.white.blunder >= 1); assert.equal(getReview(rr).moves.at(-1).label, 'best');
 });
-test('review data is available (plain moves) before the game is analysed', () => {
+test('review data is available (plain moves) before the game is analyzed', () => {
   const id = importPgnText(pgn('Bob', 'Q', '1-0', '1. d4 d5 2. c4 e6 3. Nc3 Nf6 1-0', 'x')).added[0];
   const R = getReview(id); assert.equal(R.analyzed, false); assert.equal(R.moves.length, 6); assert.equal(R.moves[0].san, 'd4');
 });

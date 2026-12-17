@@ -1,6 +1,6 @@
 // Accounts: every Chess.com username you add gets its own database and its own games folder,
 // so a friend's games (or a stronger player you want to study) never mix with yours.
-// Settings that belong to the computer (mode, colours, sounds, Ollama) are shared by all accounts.
+// Settings that belong to the computer (mode, colors, sounds, Ollama) are shared by all accounts.
 //
 // Everything lives in data/accounts.json:  { active, accounts: [{ id, username, db, games }], settings }
 // The first account keeps the old file names (data/coach.db and games/), so nothing has to be moved.

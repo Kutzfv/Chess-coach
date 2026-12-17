@@ -1,5 +1,5 @@
 // Adds a "Review this game" button on Chess.com game pages.
-// It never analyses anything itself and never helps during a live game: the app only accepts a game once
+// It never analyzes anything itself and never helps during a live game: the app only accepts a game once
 // it appears in your public Chess.com archive, which only holds finished games.
 (function () {
   const lib = globalThis.CCLib;

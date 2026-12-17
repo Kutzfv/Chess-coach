@@ -19,7 +19,7 @@ const THEMES = {
   trappedPiece: ['Trapped piece', 'An enemy piece has nowhere safe to go.'], deflection: ['Deflection', 'Force a defender away from its job.'], attraction: ['Attraction', 'Lure a piece onto a bad square.'],
   sacrifice: ['Sacrifice', 'Giving something up now can win much more.'], promotion: ['Promotion', 'A pawn is close to becoming a queen.'], capturingDefender: ['Capture the defender', 'Remove the piece that is guarding something.'],
   xRayAttack: ['X-ray', 'A piece attacks through another piece.'], quietMove: ['Quiet move', 'The key move is not a check or a capture.'], zugzwang: ['Zugzwang', 'Any move the opponent makes will hurt them.'],
-  exposedKing: ['Exposed king', 'The enemy king has little cover.'], interference: ['Interference', 'Put a piece in the way of a defender.'], defensiveMove: ['Defence', 'You need to defend carefully here.'],
+  exposedKing: ['Exposed king', 'The enemy king has little cover.'], interference: ['Interference', 'Put a piece in the way of a defender.'], defensiveMove: ['Defense', 'You need to defend carefully here.'],
   mate: ['Checkmate', 'There is a checkmate to find.'], advancedPawn: ['Advanced pawn', 'An advanced pawn is the key.'], clearance: ['Clearance', 'Move a piece out of the way to open a line.'],
 };
 const NAMES = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };

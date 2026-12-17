@@ -1,10 +1,10 @@
 // Wind: streamlines that part around the cursor, swirl in its wake and scatter on click.
 //
-// A plain-JavaScript port of Kokonut UI's "flow-field" background (MIT licence), so it runs here without
+// A plain-JavaScript port of Kokonut UI's "flow-field" background (MIT license), so it runs here without
 // React, Tailwind or a build step.
 //   Original: @dorianbaffier, https://kokonutui.com/docs/backgrounds/flow-field  (v2.0.0, MIT)
-// Changes: types and the React wrapper removed; it draws on one fixed full-window canvas; the colour comes
-// from the canvas's CSS `color` (so it follows the app colour theme); `startFlowField` / `setBackground` added.
+// Changes: types and the React wrapper removed; it draws on one fixed full-window canvas; the color comes
+// from the canvas's CSS `color` (so it follows the app color theme); `startFlowField` / `setBackground` added.
 
 const BASE_COUNT = 700;          // particles at density 1 (narrow screens get fewer)
 const WIND = 64;                 // wind speed in px/s at speed 1
@@ -335,7 +335,7 @@ export function startFlowField(canvas, { density = 1, speed = 1, interactive = t
   window.addEventListener('resize', resize);
   const update = () => { visible = document.visibilityState === 'visible'; start(); };   // stop drawing in a background tab
   document.addEventListener('visibilitychange', update);
-  // Follow the app colour theme: the canvas's CSS colour is the theme's accent, so re-read it now and then.
+  // Follow the app color theme: the canvas's CSS color is the theme's accent, so re-read it now and then.
   const colorTimer = setInterval(() => {
     if (!visible) return;
     const next = getComputedStyle(canvas).color;

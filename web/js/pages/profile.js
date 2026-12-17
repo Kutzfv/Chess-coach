@@ -25,7 +25,7 @@ function item(it) {
 function section(title, sub, list, emptyMsg) {
   return html`<section class="psec"><div class="psec-head"><h2>${title}</h2>${sub ? html`<span class="dim">${sub}</span>` : ''}</div>${list.length ? html`<div class="stack">${list.map(item)}</div>` : html`<p class="dim empty-line">${emptyMsg}</p>`}</section>`;
 }
-const MEM = { goal: ['Goals', 'A goal you set, like "stop hanging my queen".'], preference: ['Preferences', 'How you like to be coached.'], note: ['Notes', ''], advice: ['Past advice', 'What the coach told you to practise after each review.'] };
+const MEM = { goal: ['Goals', 'A goal you set, like "stop hanging my queen".'], preference: ['Preferences', 'How you like to be coached.'], note: ['Notes', ''], advice: ['Past advice', 'What the coach told you to practice after each review.'] };
 
 export default async function render(view) {
   const P = await api.get('/api/profile');

@@ -15,7 +15,7 @@ Chess Coach runs **on your own Windows PC**. It pulls in your finished Chess.com
 ## What you get
 
 - **Import** your public Chess.com games with one click (or automatically when the app starts). You can also paste a game, upload a `.pgn` file, or drop one in the `games` folder.
-- **Library**: search by opponent, filter by date, result, colour, time control, opening, rating or accuracy; sort by anything; favourites, tags and notes.
+- **Library**: search by opponent, filter by date, result, color, time control, opening, rating or accuracy; sort by anything; favorites, tags and notes.
 - **Game review**: a board you can step through with the arrow keys, an evaluation bar and graph, move labels (best, good, inaccuracy, mistake, blunder), best-move arrows, a "threats" view, jump to the three biggest turning points, retry a mistake with hints, and explore any position with live engine lines.
 - **Plain-English explanations without AI**: hanging pieces, missed free captures, missed mates, forks, pins, unsafe king moves. If the app cannot name a clear reason, it says so and just shows the better line.
 - **Player profile**: your recurring mistakes, strengths, openings and time habits, built from your games with links to the evidence. You can correct or delete anything.
@@ -119,6 +119,6 @@ If you have the native `stockfish.exe` (from <https://stockfishchess.org/downloa
 
 ## Licences
 
-Chess Coach is GPL-3.0-or-later. It includes Stockfish (GPL-3), chessground and its piece set (GPL-3, from Lichess), `chess.js` (BSD) and the Bricolage Grotesque and Instrument Sans fonts (SIL OFL). The endless puzzles are a sample of the Lichess puzzle database, which is public domain (CC0). The moving background is a plain-JavaScript port of the "flow-field" background from Kokonut UI by @dorianbaffier (MIT licence, https://kokonutui.com). It does not use Chess.com artwork or branding.
+Chess Coach is GPL-3.0-or-later. It includes Stockfish (GPL-3), chessground and its piece set (GPL-3, from Lichess), `chess.js` (BSD) and the Bricolage Grotesque and Instrument Sans fonts (SIL OFL). The endless puzzles are a sample of the Lichess puzzle database, which is public domain (CC0). The moving background is a plain-JavaScript port of the "flow-field" background from Kokonut UI by @dorianbaffier (MIT license, https://kokonutui.com). It does not use Chess.com artwork or branding.
 
 To refresh the puzzle bank (optional): download `lichess_db_puzzle.csv.zst` from <https://database.lichess.org/#puzzles> (about 300 MB), then run (needs Node.js 22.15 or newer) `node scripts/build-puzzle-bank.js path\to\lichess_db_puzzle.csv.zst`.

@@ -57,7 +57,7 @@ export default async function render(view, { params, query = {} }) {
           <a class="btn icon ghost" href="#/games" aria-label="Back to Games" title="Back to Games">${icon('left')}</a>
           <div class="rvp-title">${icon('trophy')}<b>Game review</b></div>
           <div class="rvp-tools">
-            <button class="btn icon sm ghost" id="howlabels" aria-label="How are moves labelled?" title="How are moves labelled?">${icon('info')}</button>
+            <button class="btn icon sm ghost" id="howlabels" aria-label="How are moves labeled?" title="How are moves labeled?">${icon('info')}</button>
             <button class="btn icon sm ghost" id="details" aria-label="Tags and notes" title="Tags & notes">${icon('note')}</button>
             <button class="btn icon sm ghost" id="fav" aria-label="Favorite" aria-pressed="${!!g.favorite}" title="Favorite">${icon('star', g.favorite ? 'fill' : '')}</button>
             ${g.url ? html`<a class="btn icon sm ghost" href="${g.url}" target="_blank" rel="noopener" aria-label="Open on Chess.com" title="Open on Chess.com">${icon('arrow')}</a>` : ''}
@@ -216,8 +216,8 @@ export default async function render(view, { params, query = {} }) {
     } else if (tab === 'lines') {
       const fen = curFen(); const stored = !branch && idx < n ? moves[idx].lines : [];
       const lines = live?.fen === fen && live.lines?.length ? live.lines : stored;
-      mount(el, html`<div class="row spread" style="margin-bottom:10px"><span class="muted" style="font-size:13px">${live?.fen === fen ? `Depth ${live.depth}` : stored.length ? `Depth ${stored[0].depth || ''} from the review` : ''}</span><button class="btn sm" id="deeper" ${live?.busy ? 'disabled' : ''}>${live?.busy ? html`<span class="spinner"></span>Thinking…` : html`${icon('bolt')}Analyse this position`}</button></div>
-        ${lines.length ? html`<div class="lines">${lines.map((l, i) => html`<div class="eline"><span class="escore ${l.score.value * (l.score.type === 'mate' ? 1 : 1) > 0 ? 'w' : 'b'}">${formatScore(l.score)}</span><div class="emoves">${(l.san || []).slice(0, 9).map((s, k) => html`<button data-line="${i}" data-k="${k}" title="Play this line up to here">${(k === 0 ? moveNo(fen, 0) : '') + (k > 0 && (turnAfter(fen, k) === 'w') ? moveNo(fen, k) : '')}${s}</button>`)}</div></div>`)}</div>` : html`<p class="muted">Press <b>Analyse this position</b> to see Stockfish's best lines here. Click any move to play it out on the board.</p>`}`);
+      mount(el, html`<div class="row spread" style="margin-bottom:10px"><span class="muted" style="font-size:13px">${live?.fen === fen ? `Depth ${live.depth}` : stored.length ? `Depth ${stored[0].depth || ''} from the review` : ''}</span><button class="btn sm" id="deeper" ${live?.busy ? 'disabled' : ''}>${live?.busy ? html`<span class="spinner"></span>Thinking…` : html`${icon('bolt')}Analyze this position`}</button></div>
+        ${lines.length ? html`<div class="lines">${lines.map((l, i) => html`<div class="eline"><span class="escore ${l.score.value * (l.score.type === 'mate' ? 1 : 1) > 0 ? 'w' : 'b'}">${formatScore(l.score)}</span><div class="emoves">${(l.san || []).slice(0, 9).map((s, k) => html`<button data-line="${i}" data-k="${k}" title="Play this line up to here">${(k === 0 ? moveNo(fen, 0) : '') + (k > 0 && (turnAfter(fen, k) === 'w') ? moveNo(fen, k) : '')}${s}</button>`)}</div></div>`)}</div>` : html`<p class="muted">Press <b>Analyze this position</b> to see Stockfish's best lines here. Click any move to play it out on the board.</p>`}`);
     } else {
       mount(el, summaryHtml());
     }
@@ -368,7 +368,7 @@ export default async function render(view, { params, query = {} }) {
   async function startReview() { try { await api.post(`/api/games/${id}/analyze`, { force: false }); R.progress = { state: 'queued', position: 1 }; renderBanner(); renderCoach(); refreshStatus(); } catch (e) { toast(e.message, 'err'); } }
   function howLabels() {
     const S = R.summary?.engine;
-    modal(html`<h2>How moves are labelled</h2>
+    modal(html`<h2>How moves are labeled</h2>
       <p class="muted">Stockfish looks at the position before your move and after it. The label depends on how much your <b>chance of winning</b> dropped. This uses the same maths as Lichess.</p>
       <div class="stack" style="gap:10px;margin:14px 0">${[...LABELS].reverse().map((l) => html`<div class="row" style="gap:12px"><span class="q ${l.key}" style="min-width:30px">${l.key === 'best' ? '✓' : l.glyph || '·'}</span><div><b>${l.name}</b> <span class="dim">${l.key === 'best' ? 'the engine\'s top move, or less than 0.5 points lost' : l.key === 'good' ? 'less than 5 points lost' : `${l.min} or more points lost`}</span><div class="muted" style="font-size:13.5px">${l.blurb}</div></div></div>`)}</div>
       <p class="muted" style="font-size:13.5px">"Points" are percentage points of winning chance, so −10 means going from 60% to 50%. Engine scores are turned into winning chances with <code>50 + 50·(2 / (1 + e<sup>−0.00368·centipawns</sup>) − 1)</code>. Accuracy is the average of a score for every move, where 100 is a perfect move.</p>

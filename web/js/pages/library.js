@@ -1,4 +1,4 @@
-// Games library: search, filter, sort, favourites, tags & notes, import.
+// Games library: search, filter, sort, favorites, tags & notes, import.
 import { html, mount, $, $$, icon, toast, modal, emptyState, errorBox, fmtDate, plural, TERMINATION, TC, debounce, esc } from '../ui.js';
 import { api } from '../api.js';
 import { openGameDetails } from '../game-details.js';

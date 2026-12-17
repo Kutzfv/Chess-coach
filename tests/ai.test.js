@@ -148,7 +148,7 @@ const lastUser = (req) => req.messages.filter((m) => m.role === 'user').at(-1).c
 test('every opening in the list is a legal move order, and its checkpoints name who is to move', async () => {
   const { OPENINGS, checkpoints, findOpenings } = await import('../server/openings.js');
   for (const o of OPENINGS) { const cps = checkpoints(o); assert.equal(cps.length, 2, o.name); assert.ok(['White', 'Black'].includes(cps[0].toMove) && cps[0].toMove !== cps[1].toMove, o.name); }
-  assert.deepEqual(findOpenings('How do I play against the Caro-Kann?').map((o) => o.name), ['Caro-Kann Defence']);
+  assert.deepEqual(findOpenings('How do I play against the Caro-Kann?').map((o) => o.name), ['Caro-Kann Defense']);
   assert.deepEqual(findOpenings('Najdorf or Dragon?').map((o) => o.name), ['Najdorf Sicilian', 'Dragon Sicilian']);
   assert.equal(findOpenings('any tips?').length, 0);
 });
@@ -156,7 +156,7 @@ test('an opening question gets Stockfish positions first, and counts as having u
   reset(); fake.script = [{ content: 'Play d4 and take space.' }];
   const r = await AI.ask('How do I play against the Caro-Kann?', send);
   const q = lastUser(fake.requests[0]);
-  assert.match(q, /Caro-Kann Defence, main positions checked by Stockfish/); assert.match(q, /1\.e4 c6 \(White to move\): Stockfish's best is/);
+  assert.match(q, /Caro-Kann Defense, main positions checked by Stockfish/); assert.match(q, /1\.e4 c6 \(White to move\): Stockfish's best is/);
   assert.ok(r.tools.includes('run_stockfish')); assert.ok(!r.notes.some((n) => /without looking/.test(n)));
   assert.ok(events.some((e) => e.type === 'tool' && e.name === 'run_stockfish'));
   assert.ok(r.checks.some((c) => c.san === 'd4' && c.status !== 'unverified'), 'the move it quotes is checked against those positions');

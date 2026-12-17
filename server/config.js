@@ -30,10 +30,10 @@ export const DEFAULT_SETTINGS = {
   modeChosen: false, // true when the installer already picked a mode for this PC
   syncOnLaunch: true,
   autoAnalyze: true,
-  autoAnalyzeLimit: 20, // newest games analysed automatically after a sync
+  autoAnalyzeLimit: 20, // newest games analyzed automatically after a sync
   boardTheme: 'onyx',
   backgroundOn: true, // the moving wind background
-  uiTheme: 'gold', // app colours: gold | jade | walnut | slate | midnight | rose | paper
+  uiTheme: 'gold', // app colors: gold | jade | walnut | slate | midnight | rose | paper
   pieceAnimation: true,
   soundOn: true,
   ollamaUrl: 'http://127.0.0.1:11434',

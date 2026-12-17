@@ -87,7 +87,7 @@ export function timeClassOf(tc, given) {
   return 'classical';
 }
 
-/** Normalise chess.com / Lichess "Termination" text into a short category. */
+/** Normalize chess.com / Lichess "Termination" text into a short category. */
 export function terminationOf(header, chess, resultCode) {
   const t = (header.Termination || '').toLowerCase();
   if (/insufficient/.test(t) && /time|timeout/.test(t)) return 'timeout';

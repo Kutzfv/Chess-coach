@@ -50,7 +50,7 @@
   --rail-w: 224px;
 }
 
-/* App colour themes (Settings > Board). Black & Gold above is the standard; each other one borrows a board's colours, always dark. */
+/* App color themes (Settings > Board). Black & Gold above is the standard; each other one borrows a board's colors, always dark. */
 :root[data-ui='jade'] { --surface-0: #060e0b; --surface-1: #0a1410; --surface-2: #101b17; --surface-3: #162621; --surface-4: #1f332c; --text: #e6ede9; --ivory: #e6ede9; --muted: #9fb6ab; --dim: #6e887d; --brass: #6fcfae; --brass-hi: #9fe6cb; --brass-lo: #4aa184; --brass-ink: #04140d; --brass-rgb: 111,207,174; }
 :root[data-ui='walnut'] { --surface-0: #0d0905; --surface-1: #130e09; --surface-2: #1b140d; --surface-3: #251c13; --surface-4: #32261a; --text: #f0e7db; --ivory: #f0e7db; --muted: #baa690; --dim: #8b7866; --brass: #e2a460; --brass-hi: #f3c68f; --brass-lo: #b57c40; --brass-ink: #1d1005; --brass-rgb: 226,164,96; }
 :root[data-ui='slate'] { --surface-0: #080a0f; --surface-1: #0d1017; --surface-2: #141923; --surface-3: #1b2230; --surface-4: #262f41; --text: #e4e8f0; --ivory: #e4e8f0; --muted: #9ba5b9; --dim: #6e788d; --brass: #94abdc; --brass-hi: #bacbee; --brass-lo: #6c85b8; --brass-ink: #0a1122; --brass-rgb: 148,171,220; }
@@ -85,7 +85,7 @@ svg.icon.fill { fill: currentColor; stroke: none; }
 ::-webkit-scrollbar { width: 10px; height: 10px; } ::-webkit-scrollbar-thumb { background: var(--surface-4); border-radius: 10px; } ::-webkit-scrollbar-track { background: transparent; }
 
 /* ---------- App shell ---------- */
-/* The moving wind background (flowfield.js): one fixed canvas behind the app. Its colour is the theme accent. */
+/* The moving wind background (flowfield.js): one fixed canvas behind the app. Its color is the theme accent. */
 #flowfield { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; color: var(--brass); opacity: 0; transition: opacity 1.2s var(--ease); }
 #flowfield.on { opacity: .42; }
 .shell { position: relative; z-index: 1; display: grid; grid-template-columns: var(--rail-w) minmax(0, 1fr); min-height: 100vh; }

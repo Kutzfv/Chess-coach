@@ -36,9 +36,9 @@ export default function render(view, bandKey) {
 
   function panel(inner) { mount($('#tpanel'), html`<div class="row spread"><span class="chip">Difficulty ${P.rating}</span>${stats()}</div>${inner}`); }
   function playing(msg) {
-    const colour = side() === 'white' ? 'White' : 'Black';
+    const color = side() === 'white' ? 'White' : 'Black';
     panel(html`
-      ${msg ? html`<div class="verdict ${msg.kind}">${icon(msg.kind === 'ok' ? 'check' : 'alert')}<b>${msg.text}</b></div>` : html`<h2 class="prompt">${colour} to move${P.steps > 1 ? `. Find the best move (${step + 1} of ${P.steps}).` : '. Find the best move.'}</h2>`}
+      ${msg ? html`<div class="verdict ${msg.kind}">${icon(msg.kind === 'ok' ? 'check' : 'alert')}<b>${msg.text}</b></div>` : html`<h2 class="prompt">${color} to move${P.steps > 1 ? `. Find the best move (${step + 1} of ${P.steps}).` : '. Find the best move.'}</h2>`}
       ${msg?.sub ? html`<p class="muted">${msg.sub}</p>` : ''}
       ${hintTexts.length ? html`<div class="well hint">${hintTexts.map((t) => html`<p>${t}</p>`)}</div>` : ''}
       <div class="row" style="gap:8px"><button class="btn ghost sm" id="hint" ${hintLevel >= 2 ? 'disabled' : ''}>${icon('bulb')} Hint</button><button class="btn ghost sm" id="giveup">Show me</button></div>`);
