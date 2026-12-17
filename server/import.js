@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import chokidar from 'chokidar';
 import { all, get, run, tx, getSettings, getKV, setKV } from './db.js';
-import { GAMES_DIR } from './config.js';
+import { gamesDir } from './accounts.js';
 import { splitPgn, parseGame, PgnError, readHeaders } from './pgn.js';
 import { gameFileName } from './filenames.js';
 import { emit } from './events.js';
@@ -18,7 +18,7 @@ export function saveParsedGame(g, source, extra = {}) {
   if (dupe) return { id: dupe.id, isNew: false };
   const file = extra.file || gameFileName(
     { date: g.date, opponent: g.opponent || `${g.white}-v-${g.black}`, result: g.result || g.resultCode.replace('/', '-') },
-    (n) => fs.existsSync(path.join(GAMES_DIR, n)) || !!get('SELECT 1 FROM games WHERE file = ?', n));
+    (n) => fs.existsSync(path.join(gamesDir(), n)) || !!get('SELECT 1 FROM games WHERE file = ?', n));
   const tcClass = extra.timeClass || g.tcClass;
   const r = run(`INSERT INTO games (uid, mhash, source, url, pgn, file, white, black, white_elo, black_elo, my_color, opponent, my_elo, opp_elo,
       result, result_code, termination, date, end_time, time_control, tc_class, eco, opening, plies, has_clock)
@@ -27,7 +27,7 @@ export function saveParsedGame(g, source, extra = {}) {
     g.result, g.resultCode, g.termination, g.date, g.endTime, g.timeControl, tcClass, g.eco, g.opening, g.plies.length, g.hasClock ? 1 : 0);
   const id = Number(r.lastInsertRowid);
   if (!extra.file && source !== 'demo') {
-    try { fs.writeFileSync(path.join(GAMES_DIR, file), g.pgn.endsWith('\n') ? g.pgn : g.pgn + '\n', { flag: 'wx' }); }
+    try { fs.writeFileSync(path.join(gamesDir(), file), g.pgn.endsWith('\n') ? g.pgn : g.pgn + '\n', { flag: 'wx' }); }
     catch (e) { if (e.code !== 'EEXIST') console.warn('Could not write PGN file:', e.message); }
   }
   return { id, isNew: true };
@@ -179,10 +179,11 @@ export async function findFinishedChessComGame(gameUrl) {
 }
 
 // ----------------------------------------------------------- folder watcher
-let watcher = null;
-export function startWatcher(onNewGames) {
+let watcher = null; let watcherCallback = null;
+export function startWatcher(onNewGames = watcherCallback) {
   if (watcher) return watcher;
-  watcher = chokidar.watch(GAMES_DIR, { ignoreInitial: false, depth: 0, awaitWriteFinish: { stabilityThreshold: 600, pollInterval: 100 } });
+  watcherCallback = onNewGames;
+  watcher = chokidar.watch(gamesDir(), { ignoreInitial: false, depth: 0, awaitWriteFinish: { stabilityThreshold: 600, pollInterval: 100 } });
   const handle = (file) => {
     if (!/\.pgn$/i.test(file)) return;
     const name = path.basename(file);
@@ -196,4 +197,6 @@ export function startWatcher(onNewGames) {
   watcher.on('error', (e) => console.warn('Folder watcher problem:', e.message));
   return watcher;
 }
-export const stopWatcher = async () => { if (watcher) { await watcher.close(); watcher = null; } };
+export const stopWatcher = async () => { if (watcher) { const w = watcher; watcher = null; await w.close(); } };
+/** After switching accounts: watch the new account's games folder. */
+export async function restartWatcher() { await stopWatcher(); return startWatcher(); }

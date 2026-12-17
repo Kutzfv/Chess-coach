@@ -5,6 +5,7 @@ import { api } from '../api.js';
 import { state, go, refreshStatus } from '../app.js';
 import { createBoard, applyTheme, badgeShape, arrow } from '../board.js';
 import { evalGraph } from '../charts.js';
+import { playMove, playLater } from '../sound.js';
 import { openGameDetails } from '../game-details.js';
 import { LABELS, winPercent, formatScore } from '/shared/scoring.js';
 import { boardMap, hangingPieces, undefendedPieces, NAMES } from '/shared/boardlogic.js';
@@ -13,6 +14,7 @@ const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const LNAME = Object.fromEntries(LABELS.map((l) => [l.key, l]));
 const BAD = ['inaccuracy', 'mistake', 'blunder'];
 const mvNum = (ply) => `${Math.ceil(ply / 2)}${ply % 2 ? '.' : '…'}`;
+const mqIcon = (m) => (LNAME[m.label] ? html`<i class="mq ${m.label}" title="${LNAME[m.label].name}">${m.label === 'best' ? '✓' : m.label === 'good' ? '•' : LNAME[m.label].glyph}</i>` : html`<i class="mq none"></i>`);
 const qBadge = (label) => (label && label !== 'good' ? html`<span class="q ${label}" title="${LNAME[label].name}">${label === 'best' ? '✓' : LNAME[label].glyph}</span>` : '');
 
 export default async function render(view, { params, query = {} }) {
@@ -23,7 +25,8 @@ export default async function render(view, { params, query = {} }) {
 
   // ------------------------------------------------------------------ state
   let moves = R.moves, n = moves.length, g = R.game;
-  let idx = 0, tab = 'review', arrowsOn = true, threatsOn = false;
+  let idx = 0, tab = 'moves', arrowsOn = true, threatsOn = false;
+  let rvFilter = 'all';   // Game review tab: 'all' | 'good' | 'bad'
   let branch = null;      // free exploration: { base, moves:[{san,uci,fenBefore,fenAfter}], pos }
   let retry = null;       // { ply, tries, hint, state: 'ask'|'good'|'best'|'shown' }
   let live = null;        // { fen, lines, depth, busy }
@@ -39,16 +42,6 @@ export default async function render(view, { params, query = {} }) {
   // ------------------------------------------------------------------ layout
   const resTxt = g.result ? { win: 'You won', loss: 'You lost', draw: 'Draw' }[g.result] : g.result_code;
   mount(view, html`
-    <div class="rv-head">
-      <a class="btn ghost sm" href="#/games">${icon('left')}Games</a>
-      <div class="rv-title"><h1>${g.opponent ? `vs ${g.opponent}` : `${g.white} vs ${g.black}`}</h1>
-        <div class="muted">${fmtDate(g.date)} · ${TC[g.tc_class] || ''} ${g.time_control || ''} · ${g.opening || 'Unknown opening'} · <span class="chip ${g.result || ''}">${resTxt}</span> ${TERMINATION[g.termination] ? html`<span class="dim">${TERMINATION[g.termination].toLowerCase()}</span>` : ''}</div></div>
-      <div class="page-actions">
-        <button class="btn sm" id="fav" aria-pressed="${!!g.favorite}">${icon('star', g.favorite ? 'fill' : '')}${g.favorite ? 'Favorite' : 'Favorite'}</button>
-        <button class="btn sm" id="details">${icon('note')}Tags & notes</button>
-        ${g.url ? html`<a class="btn sm" href="${g.url}" target="_blank" rel="noopener">${icon('arrow')}Chess.com</a>` : ''}
-      </div>
-    </div>
     <div id="banner"></div>
     <div class="rv-main">
       <div class="boardcol">
@@ -56,24 +49,33 @@ export default async function render(view, { params, query = {} }) {
         <div class="boardrow"><div class="evalbar" id="evalbar" aria-hidden="true"><i class="ev-fill"></i><span class="ev-mid"></span><b class="ev-label"></b></div>
           <div class="board-frame"><div id="board"></div></div></div>
         <div class="pstrip" id="strip-bot"></div>
-        <div class="controls">
-          <div class="row" style="gap:4px"><button class="btn icon" data-nav="first" aria-label="First move" title="First (Home)">${icon('first')}</button><button class="btn icon" data-nav="prev" aria-label="Previous move" title="Previous (←)">${icon('left')}</button><button class="btn icon" data-nav="next" aria-label="Next move" title="Next (→)">${icon('right')}</button><button class="btn icon" data-nav="last" aria-label="Last move" title="Last (End)">${icon('last')}</button></div>
-          <div class="row wrap" style="gap:8px"><button class="chip on" id="t-arrows" aria-pressed="true">${icon('arrow')}Best move</button><button class="chip" id="t-threats" aria-pressed="false">${icon('shield')}Threats</button><button class="btn icon sm" id="flip" aria-label="Flip board" title="Flip board (F)">${icon('flip')}</button></div>
-        </div>
+        <div class="controls"><button class="chip on" id="t-arrows" aria-pressed="true">${icon('arrow')}Best move</button><button class="chip" id="t-threats" aria-pressed="false">${icon('shield')}Threats</button><button class="btn icon sm" id="flip" aria-label="Flip board" title="Flip board (F)">${icon('flip')}</button></div>
         <div id="legend" class="legend" hidden><span><i style="background:#ff6b6b"></i>Your piece can be taken</span><span><i style="background:#5fd7a3"></i>You could take this</span><span><i style="background:#f1d06a"></i>Nobody guards it</span></div>
-        <div class="panel flat graphwrap"><div class="row spread" style="margin-bottom:6px"><h4>How the game swung</h4><button class="btn ghost sm" id="howlabels">${icon('info')}How are moves labelled?</button></div><div id="graph" style="min-height:150px"></div></div>
       </div>
-      <div class="sidecol">
-        <div class="panel coach" id="coach"></div>
-        <div class="panel tabs-panel">
-          <div class="seg" role="tablist"><button data-tab="review" class="on" role="tab">Review</button><button data-tab="moves" role="tab">Moves</button><button data-tab="lines" role="tab">Engine lines</button></div>
-          <div id="tabbody"></div>
+      <div class="sidecol"><div class="rvpanel panel">
+        <div class="rvp-head">
+          <a class="btn icon ghost" href="#/games" aria-label="Back to Games" title="Back to Games">${icon('left')}</a>
+          <div class="rvp-title">${icon('trophy')}<b>Game review</b></div>
+          <div class="rvp-tools">
+            <button class="btn icon sm ghost" id="howlabels" aria-label="How are moves labelled?" title="How are moves labelled?">${icon('info')}</button>
+            <button class="btn icon sm ghost" id="details" aria-label="Tags and notes" title="Tags & notes">${icon('note')}</button>
+            <button class="btn icon sm ghost" id="fav" aria-label="Favorite" aria-pressed="${!!g.favorite}" title="Favorite">${icon('star', g.favorite ? 'fill' : '')}</button>
+            ${g.url ? html`<a class="btn icon sm ghost" href="${g.url}" target="_blank" rel="noopener" aria-label="Open on Chess.com" title="Open on Chess.com">${icon('arrow')}</a>` : ''}
+          </div>
         </div>
-      </div>
+        <div class="rvp-sub muted" title="${g.opponent ? `vs ${g.opponent}` : `${g.white} vs ${g.black}`} · ${fmtDate(g.date)} · ${g.opening || 'Unknown opening'}"><span class="chip ${g.result || ''}">${resTxt}</span> ${g.opponent ? `vs ${g.opponent}` : `${g.white} vs ${g.black}`} · ${fmtDate(g.date)} · ${g.opening || 'Unknown opening'}</div>
+        <div class="coachwrap"><span class="coach-av" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 21h12v-2.200H6zM7.200 17.500h9.600L15.800 9H18V5.500h-2.200V7.500h-1.800V5.500h-2V7.500H10.200V5.500H8V7.500H6V9h2.200z"/></svg></span><div class="coach" id="coach"></div></div>
+        <button class="btn primary lg nextbtn" id="nextbtn" data-nav="next">Next${icon('right')}</button>
+        <div class="seg" role="tablist"><button data-tab="moves" class="on" role="tab">Moves</button><button data-tab="review" role="tab">Summary</button><button data-tab="lines" role="tab">Engine lines</button></div>
+        <div id="tabbody"></div>
+        <div id="graph" class="rvgraph"></div>
+        <div class="rvnav"><button class="btn icon" data-nav="first" aria-label="First move" title="First (Home)">${icon('first')}</button><button class="btn icon" data-nav="prev" aria-label="Previous move" title="Previous (←)">${icon('left')}</button><button class="btn icon" data-nav="next" aria-label="Next move" title="Next (→)">${icon('right')}</button><button class="btn icon" data-nav="last" aria-label="Last move" title="Last (End)">${icon('last')}</button></div>
+      </div></div>
     </div>`);
 
   const board = createBoard($('#board'), { orientation, animation: state.settings.pieceAnimation, onMove: onBoardMove });
   let graph = null;
+  let lastKey;            // which position was last shown, so a sound plays only when the position really changes
 
   // ------------------------------------------------------------------ helpers
   function clockAt(color) { for (let k = Math.min(idx, n); k > 0; k--) { const m = moves[k - 1]; if (m.color === color && m.clock != null) return m.clock; } return null; }
@@ -90,7 +92,13 @@ export default async function render(view, { params, query = {} }) {
   function setEvalBar(winWhite, scoreText) {
     const bar = $('#evalbar'); const w = Math.max(2, Math.min(98, winWhite));
     bar.style.setProperty('--w', w + '%'); bar.classList.toggle('flipped', orientation === 'black');
-    const lbl = $('.ev-label', bar); lbl.textContent = scoreText; lbl.classList.toggle('on-white', winWhite >= 50);
+    // Chess.com style: the number sits on whoever is ahead (at their end of the bar), with no sign, and is
+    // light on the dark half and dark on the light half so it can always be read.
+    const lbl = $('.ev-label', bar); lbl.textContent = scoreText.replace(/^[+\-−]/, '');
+    const whiteAhead = winWhite >= 50, whiteAtBottom = orientation !== 'black';
+    const atBottom = whiteAhead === whiteAtBottom;   // white ahead and white at the bottom, or black ahead and black at the bottom
+    lbl.classList.toggle('at-bottom', atBottom); lbl.classList.toggle('at-top', !atBottom);
+    lbl.classList.toggle('on-light', whiteAhead); lbl.classList.toggle('on-dark', !whiteAhead);
     bar.setAttribute('data-score', scoreText);
   }
 
@@ -116,8 +124,11 @@ export default async function render(view, { params, query = {} }) {
   }
 
   // ------------------------------------------------------------------ rendering
-  function update({ animate = true } = {}) {
+  function update({ animate = true, sound = true } = {}) {
     const fen = curFen();
+    const key = branch ? `b${branch.pos}:${branch.moves[branch.pos - 1]?.uci || ''}` : `m${idx}`;
+    if (sound && lastKey !== undefined && key !== lastKey) { const m = branch ? branch.moves[branch.pos - 1] : idx > 0 ? moves[idx - 1] : null; if (m) playMove(m.san); }
+    lastKey = key;
     let last;
     if (branch) { const m = branch.pos ? branch.moves[branch.pos - 1] : null; last = m ? [m.uci.slice(0, 2), m.uci.slice(2, 4)] : undefined; }
     else if (idx > 0) last = [moves[idx - 1].uci.slice(0, 2), moves[idx - 1].uci.slice(2, 4)];
@@ -134,7 +145,10 @@ export default async function render(view, { params, query = {} }) {
     graph?.redraw();
     renderCoach(); renderTab();
     $$('.mv.cur').forEach((e) => e.classList.remove('cur'));
-    if (!branch && idx > 0) { const e = $(`.mv[data-ply="${idx}"]`); if (e) { e.classList.add('cur'); const box = e.closest('.movelist'); if (box) { const r = e.getBoundingClientRect(), b = box.getBoundingClientRect(); if (r.top < b.top || r.bottom > b.bottom) e.scrollIntoView({ block: 'center' }); } } }
+    if (!branch && idx > 0) $(`.mv[data-ply="${idx}"]`)?.classList.add('cur');
+    const curEl = $('#tabbody .mv.cur, #tabbody .rvrow.cur');
+    if (curEl) { const box = $('#tabbody'), r = curEl.getBoundingClientRect(), bx = box.getBoundingClientRect(); if (r.top < bx.top || r.bottom > bx.bottom) box.scrollTop += (r.top + r.bottom - bx.top - bx.bottom) / 2; }
+    const nb = $('#nextbtn'); if (nb) nb.hidden = !!retry;
   }
 
   function renderCoach() {
@@ -148,13 +162,13 @@ export default async function render(view, { params, query = {} }) {
         ${l?.lines?.[0] ? html`<div class="well" style="margin-top:12px"><b>${formatScore(l.lines[0].score)}</b> <span class="muted">best here: <b class="ivory">${l.lines[0].san?.[0] || ''}</b></span></div>` : ''}`);
       return;
     }
-    if (!R.analyzed) { mount(el, html`<h3>Ready to review</h3><p class="muted">${R.progress ? 'Stockfish is reviewing this game…' : 'Stockfish has not looked at this game yet. Reviewing takes about a minute.'}</p>${R.progress ? '' : html`<button class="btn primary" id="startreview">${icon('bolt')}Review with Stockfish</button>`}`); return; }
+    if (!R.analyzed) { mount(el, html`<h3>Ready to review</h3><p class="muted">${R.progress ? 'Stockfish is reviewing this game…' : 'Stockfish has not looked at this game yet. Reviewing usually takes under a minute.'}</p>${R.progress ? '' : html`<button class="btn primary" id="startreview">${icon('bolt')}Review with Stockfish</button>`}`); return; }
     if (idx === 0) { mount(el, html`<h3>Let's look at this game</h3><p class="muted" style="margin:6px 0 12px">Step through with the <span class="kbd">←</span> <span class="kbd">→</span> keys, or click the graph. I will explain your mistakes as we reach them.</p>${checklistHtml()}`); return; }
     const m = moves[idx - 1]; const mineMove = !g.my_color || m.color === g.my_color; const L = LNAME[m.label]; const ex = m.explain;
     const who = mineMove ? (g.my_color ? 'You played' : `${m.color === 'white' ? 'White' : 'Black'} played`) : `${g.opponent || 'Opponent'} played`;
     mount(el, html`
       <div class="coach-head"><div><div class="muted" style="font-size:13px">${who}</div><div class="coach-move"><span class="num">${mvNum(m.ply)}</span> ${m.san}</div></div>
-        <div class="label-pill ${m.label}">${qBadge(m.label) || html`<span class="q good">·</span>`}<span>${L.name}</span></div></div>
+        <div class="coach-right"><div class="label-pill ${m.label}">${qBadge(m.label) || html`<span class="q good">·</span>`}<span>${L.name}</span></div>${evalAt(idx) ? html`<span class="scorebadge" title="Stockfish's score after this move">${formatScore(evalAt(idx))}</span>` : ''}</div></div>
       ${BAD.includes(m.label) ? html`<div class="losschip">Your winning chances dropped from <b>${Math.round(m.win_before)}%</b> to <b>${Math.round(m.win_after)}%</b></div>` : ''}
       ${ex ? html`
         <h3 class="ex-head">${ex.headline}</h3>
@@ -171,7 +185,7 @@ export default async function render(view, { params, query = {} }) {
       ${m.spent != null ? html`<div class="dim" style="margin-top:12px;font-size:12.5px">${icon('clock')} Took ${m.spent < 1 ? 'under a second' : Math.round(m.spent) + ' seconds'}${m.clock != null ? ` · ${fmtClock(m.clock)} left` : ''}</div>` : ''}`);
   }
 
-  const checklistHtml = () => html`<div class="checklist"><b>Before every move, ask:</b><ol><li>What is my opponent threatening?</li><li>Are any of my pieces undefended?</li><li>What checks, captures and threats do I have?</li><li>Is my move safe?</li></ol></div>`;
+  const checklistHtml = () => html`<details class="checklist"><summary>Before every move, ask…</summary><ol><li>What is my opponent threatening?</li><li>Are any of my pieces undefended?</li><li>What checks, captures and threats do I have?</li><li>Is my move safe?</li></ol></details>`;
 
   function retryHtml() {
     const m = moves[retry.ply - 1];
@@ -197,8 +211,8 @@ export default async function render(view, { params, query = {} }) {
       if (!n) return mount(el, html`<p class="muted">No moves.</p>`);
       const rows = [];
       for (let i = 0; i < n; i += 2) rows.push([moves[i], moves[i + 1]]);
-      mount(el, html`<div class="movelist" role="table" aria-label="Move list">${rows.map(([w, b], r) => html`<div class="mrow" role="row"><span class="mnum">${r + 1}</span>${[w, b].map((m) => m ? html`<button class="mv ${!branch && idx === m.ply ? 'cur' : ''}" data-ply="${m.ply}" role="cell"><span>${m.san}</span>${BAD.includes(m.label) ? html`<i class="mq ${m.label}" title="${LNAME[m.label].name}">${LNAME[m.label].glyph}</i>` : ''}</button>` : html`<span></span>`)}</div>`)}</div>
-        ${R.analyzed ? html`<div class="legend2">${['inaccuracy', 'mistake', 'blunder'].map((k) => html`<span><i class="mq ${k}">${LNAME[k].glyph}</i>${LNAME[k].name}</span>`)}<span class="dim">Click a move to see how it was rated.</span></div>` : ''}`);
+      mount(el, html`<div class="movelist" role="table" aria-label="Move list">${rows.map(([w, b], r) => html`<div class="mrow" role="row"><span class="mnum">${r + 1}</span>${[w, b].map((m) => m ? html`<button class="mv ${!branch && idx === m.ply ? 'cur' : ''}" data-ply="${m.ply}" role="cell">${mqIcon(m)}<span>${m.san}</span></button>` : html`<span></span>`)}</div>`)}</div>
+        ${R.analyzed ? html`<div class="legend2">${['best', 'good', 'inaccuracy', 'mistake', 'blunder'].map((k) => html`<span><i class="mq ${k}">${k === 'best' ? '✓' : k === 'good' ? '•' : LNAME[k].glyph}</i>${LNAME[k].name}</span>`)}</div>` : ''}`);
     } else if (tab === 'lines') {
       const fen = curFen(); const stored = !branch && idx < n ? moves[idx].lines : [];
       const lines = live?.fen === fen && live.lines?.length ? live.lines : stored;
@@ -211,6 +225,17 @@ export default async function render(view, { params, query = {} }) {
   const turnAfter = (fen, k) => { const c = new Chess(fen); return ((c.turn() === 'w') === (k % 2 === 0)) ? 'w' : 'b'; };
   const moveNo = (fen, k) => { const c = new Chess(fen); const t = c.turn(); const num = Number(fen.split(' ')[5] || 1) + Math.floor((k + (t === 'b' ? 1 : 0)) / 2); const white = ((t === 'w') === (k % 2 === 0)); return white ? `${num}. ` : (k === 0 ? `${num}… ` : ''); };
 
+  // Every one of your moves with its rating, good ones included. Click a row to jump to it.
+  function movesReviewHtml() {
+    const mineMoves = moves.filter((m) => !g.my_color || m.color === g.my_color);
+    const isGood = (m) => m.label === 'best' || m.label === 'good';
+    const shown = mineMoves.filter((m) => (rvFilter === 'good' ? isGood(m) : rvFilter === 'bad' ? BAD.includes(m.label) : true));
+    const chip = (k, text, count) => html`<button class="chip ${rvFilter === k ? 'on' : ''}" data-rvf="${k}" aria-pressed="${rvFilter === k}">${text}<b class="num">${count}</b></button>`;
+    return html`<div><h4 style="margin-bottom:8px">${g.my_color ? 'Your moves, one by one' : 'Every move'}</h4>
+      <div class="rvfilters">${chip('all', 'All', mineMoves.length)}${chip('good', 'Good moves', mineMoves.filter(isGood).length)}${chip('bad', 'Mistakes', mineMoves.filter((m) => BAD.includes(m.label)).length)}</div>
+      <div class="rvlist">${shown.length ? shown.map((m) => html`<button class="rvrow ${m.label} ${!branch && idx === m.ply ? 'cur' : ''}" data-jump="${m.ply}"><span class="rvnum">${mvNum(m.ply)}</span><b>${m.san}</b>${qBadge(m.label) || html`<span class="q good">·</span>`}<span class="rvtxt"><b>${LNAME[m.label].name}</b>${m.label !== 'best' && m.best_san ? html` · best was ${m.best_san}` : ''}</span><span class="rvwin" title="Your winning chances before and after this move">${Math.round(m.win_before)}% → ${Math.round(m.win_after)}%</span></button>`) : html`<p class="muted" style="padding:8px 4px">None in this game.</p>`}</div></div>`;
+  }
+
   function summaryHtml() {
     if (!R.analyzed) return html`<p class="muted">The review summary appears here once Stockfish has looked at the game.</p>`;
     const S = R.summary, me = g.my_color; const cnt = me ? S.counts[me] : null;
@@ -218,6 +243,7 @@ export default async function render(view, { params, query = {} }) {
     return html`<div class="stack" style="gap:16px">
       <div class="accrow">${['white', 'black'].map((c) => html`<div class="accbox ${me === c ? 'me' : ''}"><div class="num display accnum">${S.accuracy[c] != null ? S.accuracy[c].toFixed(0) : '–'}<small>%</small></div><div class="muted">${c === 'white' ? g.white : g.black}${me === c ? ' (you)' : ''}</div></div>`)}</div>
       <div class="countrow">${['best', 'good', 'inaccuracy', 'mistake', 'blunder'].map((k) => html`<div><span class="q ${k}">${k === 'best' ? '✓' : LNAME[k].glyph || '·'}</span><b class="num">${(me ? S.counts[me] : S.counts.white)[k] || 0}</b><span class="muted">${LNAME[k].name}</span></div>`)}</div>
+      ${movesReviewHtml()}
       ${S.turningPoints.length ? html`<div><h4 style="margin-bottom:8px">Biggest turning points</h4><div class="stack" style="gap:6px">${S.turningPoints.map((t, i) => html`<button class="tp" data-jump="${t.ply}"><span class="tpnum">${i + 1}</span><span><b>${mvNum(t.ply)} ${t.san}</b> <span class="muted">${t.color === 'white' ? 'White' : 'Black'} · ${t.from}% → ${t.to}% for White</span></span>${qBadge(t.label)}</button>`)}</div></div>` : html`<p class="muted">No big swings in this game. It stayed fairly even.</p>`}
       ${L ? html`<div class="lessons">
         ${L.did_well ? html`<div class="lesson good"><span class="lt">${icon('trophy')} One thing you did well</span><p>${L.did_well}</p></div>` : ''}
@@ -237,7 +263,7 @@ export default async function render(view, { params, query = {} }) {
   }
 
   // ------------------------------------------------------------------ actions
-  function goto(k, { animate = true } = {}) { branch = null; live = null; hoverArrow = null; idx = Math.max(0, Math.min(n, k)); update({ animate }); }
+  function goto(k, { animate = true, sound = true } = {}) { branch = null; live = null; hoverArrow = null; idx = Math.max(0, Math.min(n, k)); update({ animate, sound }); }
   function step(d) { if (retry) return; if (branch) { branch.pos = Math.max(0, Math.min(branch.moves.length, branch.pos + d)); requestLive(); update(); } else goto(idx + d); }
 
   function startBranch(from, extra) { branch = { base: from ?? idx, moves: [], pos: 0 }; if (extra) pushBranch(extra); }
@@ -275,6 +301,7 @@ export default async function render(view, { params, query = {} }) {
     try { played = c.move(mv); } catch { return; }
     const uci = played.from + played.to + (played.promotion || '');
     board.show(c.fen(), { lastMove: [played.from, played.to], orientation, interactive: false, shapes: [] });
+    playMove(played.san);
     const altOk = (m.lines || []).find((l) => l.pv?.[0] === uci);
     let verdict = null;
     if (uci === m.best_uci) verdict = { state: 'best', msg: 'You found what Stockfish would play.' };
@@ -291,12 +318,13 @@ export default async function render(view, { params, query = {} }) {
       }
       verdict = loss < 5 ? { state: 'good', msg: `Stockfish agrees: ${played.san} is almost as good as ${m.best_san}.` } : { state: 'fail', msg: `${played.san} lets your winning chances fall by about ${Math.round(loss)} points.` };
     }
+    playLater(verdict.state === 'fail' ? 'wrong' : 'correct', 200);
     if (verdict.state === 'fail') {
       retry.tries++; retry.msg = verdict.msg; renderCoach(); setTimeout(() => { if (retry?.state === 'ask') update({ animate: true }); }, 1100);
     } else { retry.state = verdict.state; retry.msg = verdict.msg; board.setShapes([badgeShape(played.to, 'best')].filter(Boolean)); renderCoach(); fetch('/api/training/retry-result', { method: 'POST', headers: { 'X-ChessCoach': '1', 'Content-Type': 'application/json' }, body: JSON.stringify({ gameId: id, ply: retry.ply, ok: true, tries: retry.tries + 1 }) }).catch(() => {}); }
   }
-  const startRetry = (ply) => { branch = null; live = null; retry = { ply, tries: 0, hint: 0, state: 'ask' }; idx = ply - 1; tab = 'review'; update({ animate: false }); };
-  const endRetry = () => { const p = retry?.ply; retry = null; goto(p ?? idx, { animate: false }); };
+  const startRetry = (ply) => { branch = null; live = null; retry = { ply, tries: 0, hint: 0, state: 'ask' }; idx = ply - 1; update({ animate: false, sound: false }); };
+  const endRetry = () => { const p = retry?.ply; retry = null; goto(p ?? idx, { animate: false, sound: false }); };
 
   // ------------------------------------------------------------------ events
   const onClick = (e) => {
@@ -304,7 +332,8 @@ export default async function render(view, { params, query = {} }) {
     const nav = t.closest('[data-nav]'); if (nav) { const d = nav.dataset.nav; return d === 'first' ? (branch ? ((branch.pos = 0), update()) : goto(0)) : d === 'last' ? (branch ? ((branch.pos = branch.moves.length), update()) : goto(n)) : step(d === 'prev' ? -1 : 1); }
     const tabb = t.closest('[data-tab]'); if (tabb) { tab = tabb.dataset.tab; renderTab(); if (tab === 'lines' && !live) { /* stored lines shown */ } return; }
     const mv = t.closest('.mv'); if (mv) { if (retry) return; return goto(Number(mv.dataset.ply)); }
-    const jump = t.closest('[data-jump]'); if (jump) { tab = 'moves'; return goto(Number(jump.dataset.jump)); }
+    const rvf = t.closest('[data-rvf]'); if (rvf) { rvFilter = rvf.dataset.rvf; return renderTab(); }
+    const jump = t.closest('[data-jump]'); if (jump) return goto(Number(jump.dataset.jump));
     const play = t.closest('[data-play]');
     if (play) { const uci = play.dataset.play; const base = play.dataset.fromBefore ? idx - 1 : idx; if (play.dataset.fromBefore) { idx = base; } branch = null; startBranch(idx); pushBranch({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }); requestLive(); return update(); }
     if (t.closest('#showline')) { const m = moves[idx - 1]; const l = m.lines[0]; idx -= 1; startBranch(idx); for (const u of l.pv.slice(0, 8)) if (!pushBranch({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] })) break; branch.pos = 1; requestLive(); tab = 'lines'; return update(); }
@@ -314,7 +343,7 @@ export default async function render(view, { params, query = {} }) {
     if (t.closest('#retryall')) { const f = myMistakes()[0]; return f && startRetry(f.ply); }
     if (t.closest('#hint')) { retry.hint++; return update({ animate: false }); }
     if (t.closest('#showans')) { retry.state = 'shown'; return update({ animate: false }); }
-    if (t.closest('#nextretry')) { const nx = nextMistake(retry.ply); if (nx) return startRetry(nx.ply); retry = null; tab = 'review'; return goto(0); }
+    if (t.closest('#nextretry')) { const nx = nextMistake(retry.ply); if (nx) return startRetry(nx.ply); retry = null; return goto(0); }
     if (t.closest('#endretry')) return endRetry();
     if (t.closest('#startreview')) return startReview();
     if (t.closest('#deeper')) return requestLive(true);
@@ -358,13 +387,12 @@ export default async function render(view, { params, query = {} }) {
 
   function graphInit() {
     graph?.destroy(); $('#graph').innerHTML = '';
-    if (R.analyzed) graph = evalGraph($('#graph'), { series: R.summary.winSeries, moves, mine: g.my_color, turning: R.summary.turningPoints.map((t) => t.ply), onSeek: (k) => goto(k, { animate: false }), getCurrent: () => (branch ? branch.base : idx) });
-    else $('#graph').innerHTML = '<p class="muted" style="margin:18px 0">The swing graph appears after the review.</p>';
+    if (R.analyzed) graph = evalGraph($('#graph'), { series: R.summary.winSeries, moves, mine: g.my_color, turning: R.summary.turningPoints.map((t) => t.ply), onSeek: (k) => goto(k, { animate: false }), getCurrent: () => (branch ? branch.base : idx), compact: true });
+    else $('#graph').innerHTML = '<p class="muted" style="margin:8px 0;font-size:13px">The swing graph appears after the review.</p>';
   }
 
   graphInit(); renderBanner();
-  { const p = Number(query.ply); if (Number.isInteger(p) && p > 0 && p <= n) { idx = p; tab = 'review'; } }
-  if (R.analyzed && g.my_color) { const first = myMistakes()[0]; tab = 'review'; void first; }
+  { const p = Number(query.ply); if (Number.isInteger(p) && p > 0 && p <= n) idx = p; }
   update({ animate: false });
   if (!R.analyzed && !R.progress && n) startReview(); // open an unreviewed game: start reviewing it right away
   return { unmount() { document.removeEventListener('keydown', onKey); window.removeEventListener('cc:analysis', onAnalysis); graph?.destroy(); board.destroy(); } };

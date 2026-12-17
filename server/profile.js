@@ -5,7 +5,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { all, get, run, tx, db, getSettings } from './db.js';
 import { THEME_TITLE, THEME_DRILL } from './coach/explain.js';
-import { BACKUP_DIR, EXPORT_DIR, GAMES_DIR } from './config.js';
+import { BACKUP_DIR, EXPORT_DIR } from './config.js';
+import { gamesDir, activeAccount } from './accounts.js';
 
 export const HALF_LIFE_GAMES = 20;      // a game 20 games ago counts half as much as the newest one
 export const MIN_HABIT_GAMES = 3;       // fewer supporting games than this = "early signal", never a "habit"
@@ -179,7 +180,7 @@ export function recordAdvice(gameId, practice) {
 // ---------- backup / export / wipe
 export function backupNow() {
   const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 19);
-  const file = path.join(BACKUP_DIR, `chesscoach-backup-${stamp}.db`);
+  const file = path.join(BACKUP_DIR, `chesscoach-backup-${(activeAccount().username || 'account').replace(/[^\w-]/g, '')}-${stamp}.db`);
   db.exec(`VACUUM INTO '${file.replace(/'/g, "''")}'`);
   return file;
 }
@@ -196,5 +197,5 @@ export function exportData({ withPgn = false } = {}) {
 export function wipeProfile() { run('DELETE FROM profile_items'); run("DELETE FROM memory WHERE kind IN ('advice','lesson')"); }
 export function wipeEverything() {
   tx(() => { for (const t of ['puzzle_progress', 'puzzles', 'puzzle_bank_seen', 'training_days', 'chat_messages', 'lessons', 'memory', 'profile_items', 'moves', 'analyses', 'tags', 'eval_cache', 'games']) run(`DELETE FROM ${t}`); run("DELETE FROM settings WHERE key LIKE 'kv:%'"); });
-  for (const f of fs.readdirSync(GAMES_DIR)) if (/\.pgn$/i.test(f)) fs.unlinkSync(path.join(GAMES_DIR, f));
+  const dir = gamesDir(); for (const f of fs.readdirSync(dir)) if (/\.pgn$/i.test(f)) fs.unlinkSync(path.join(dir, f));
 }

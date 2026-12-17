@@ -1,5 +1,5 @@
-// Stockfish manager. Runs the engine as a separate, low-priority process,
-// limited to about half of the CPU cores, one search at a time.
+// Stockfish manager. Runs the engine as separate, low-priority processes (a small pool,
+// together limited to about half of the CPU cores).
 // Uses a native stockfish(.exe) in engine/ if you put one there; otherwise the
 // WebAssembly build from the "stockfish" npm package (no download needed).
 import { spawn } from 'node:child_process';
@@ -62,8 +62,8 @@ class UciProcess {
         while ((i = this.buf.indexOf('\n')) >= 0) { const l = this.buf.slice(0, i).trim(); this.buf = this.buf.slice(i + 1); if (l) this.listeners.forEach((fn) => fn(l)); }
       });
       try { os.setPriority(this.proc.pid, os.constants.priority.PRIORITY_BELOW_NORMAL); } catch { /* not allowed: fine */ }
-      const threads = engineThreads(this.flavor);
-      const hash = this.flavor === 'full' ? 128 : 32;
+      const threads = 1;
+      const hash = this.flavor === 'full' ? 64 : 32;
       this.send('uci');
       this.waitFor((l) => l === 'uciok', 30000).then(() => {
         this.send(`setoption name Threads value ${threads}`); this.send(`setoption name Hash value ${hash}`);
@@ -86,21 +86,32 @@ class UciProcess {
 const normFen = (fen) => fen.split(' ').slice(0, 4).join(' ');
 
 class EngineManager {
-  constructor() { this.proc = null; this.flavor = null; this.queue = []; this.current = null; this.idleTimer = null; this.busy = false; }
+  // A small pool of engines. A game review is hundreds of independent positions, so several
+  // single-thread engines finish it much sooner than one engine working through them in turn.
+  // Together they use about half of the CPU cores, like before. A live "analyse this position"
+  // request gets more threads for its one search.
+  constructor() { this.workers = []; this.flavor = null; this.queue = []; this.idleTimer = null; }
 
+  get busy() { return this.workers.some((w) => w.busy); }
   modeCfg() { const s = getSettings(); return { mode: s.mode, ...MODES[s.mode] || MODES.full }; }
 
-  async ensure() {
-    const cfg = this.modeCfg();
-    const flavor = cfg.engine;
-    if (this.proc && !this.proc.dead && this.flavor === flavor) return this.proc;
-    this.proc?.kill();
-    this.proc = new UciProcess(flavor); this.flavor = flavor;
-    try { await this.proc.start(); } catch (e) { this.proc = null; throw e; }
-    return this.proc;
+  /** How many engines may run at once. */
+  parallelism() {
+    const flavor = this.modeCfg().engine;
+    let n = Math.max(1, Math.floor(os.cpus().length / 2));
+    // A Full engine holds a ~100 MB network and uses about 0.75 GB in all: one per 2.5 GB of RAM, and none
+    // when the PC is nearly out of free memory (engines already running are left alone).
+    if (flavor === 'full' && !findNativeEngine()) n = Math.min(n, Math.max(1, Math.floor(os.totalmem() / 2 ** 30 / 2.5)), Math.max(this.workers.length, Math.floor((os.freemem() / 2 ** 30 - 1.5) / 0.75)));
+    return Math.max(1, n);
   }
 
-  describe() { const cfg = this.modeCfg(); return { flavor: cfg.engine, native: !!findNativeEngine(), threads: findNativeEngine() ? engineThreads('x') : engineThreads(cfg.engine), depth: cfg.depth, running: !!this.proc && !this.proc.dead }; }
+  #prune() { this.workers = this.workers.filter((w) => !w.proc.dead); }
+  #killAll() { this.workers.forEach((w) => w.proc.kill()); this.workers = []; }
+
+  describe() {
+    const cfg = this.modeCfg(); const native = !!findNativeEngine();
+    return { flavor: cfg.engine, native, threads: this.parallelism(), depth: cfg.depth, running: this.workers.some((w) => !w.proc.dead) };
+  }
 
   /**
    * Analyse a position. priority: 'interactive' (a person is waiting) or 'background' (game reviews).
@@ -120,34 +131,54 @@ class EngineManager {
         this.queue = this.queue.filter((j) => { if (j.priority === 'interactive' && j.latest) { j.resolve({ fen: j.fen, lines: [], best: null, stopped: true }); return false; } return true; });
         job.latest = true;
         this.queue.unshift(job);
-        if (this.current?.priority === 'interactive') this.proc?.send('stop');
+        for (const w of this.workers) if (w.current?.priority === 'interactive') w.proc.send('stop');
       } else this.queue.push(job);
       this.#pump();
     });
   }
 
-  async #pump() {
-    if (this.busy) return;
+  #pump() {
     const s = getSettings();
-    const idx = this.queue.findIndex((j) => j.priority === 'interactive' || !s.paused);
-    if (idx < 0) { this.#scheduleIdle(); return; }
-    const [job] = this.queue.splice(idx, 1);
-    this.busy = true; this.current = job; clearTimeout(this.idleTimer);
+    const flavor = this.modeCfg().engine;
+    this.#prune();
+    if (this.flavor !== flavor) { // the mode changed: let running searches finish, then start fresh engines
+      if (this.busy) return;
+      this.#killAll(); this.flavor = flavor;
+    }
+    const max = this.parallelism();
+    const liveRunning = this.workers.some((w) => w.current?.priority === 'interactive'); // it uses extra threads: background work waits
+    for (;;) {
+      const idx = this.queue.findIndex((j) => j.priority === 'interactive' || (!s.paused && !liveRunning));
+      if (idx < 0) break;
+      let w = this.workers.find((x) => !x.busy);
+      if (!w && this.workers.length < max) { w = { proc: new UciProcess(flavor), busy: false, current: null, threads: 1 }; this.workers.push(w); }
+      if (!w) break;
+      const [job] = this.queue.splice(idx, 1);
+      this.#run(w, job);
+    }
+    if (!this.busy) this.#scheduleIdle();
+  }
+
+  async #run(w, job) {
+    w.busy = true; w.current = job; clearTimeout(this.idleTimer); clearTimeout(this.trimTimer);
     emit('queue', { engine: 'busy' });
     try {
       const release = await gate.acquire('engine');
-      try { job.resolve(await this.#search(job)); } finally { release(); }
+      try { job.resolve(await this.#search(w, job)); } finally { release(); }
     } catch (e) { job.reject(e); }
-    this.busy = false; this.current = null;
-    emit('queue', { engine: 'idle' });
+    w.busy = false; w.current = null;
+    if (!this.busy) emit('queue', { engine: 'idle' });
     this.#pump();
   }
 
-  async #search(job) {
-    const p = await this.ensure();
+  async #search(w, job) {
+    const p = w.proc;
+    try { await p.start(); } catch (e) { p.kill(); throw e; } // a dead engine is dropped by the next #pump
     const chess = new Chess(job.fen);
     if (chess.isGameOver() || !chess.moves().length) return { fen: job.fen, depth: 0, lines: [], best: null, terminal: true };
     const white = chess.turn() === 'w';
+    const threads = job.priority === 'interactive' ? engineThreads(this.flavor) : 1;
+    if (w.threads !== threads) { p.send(`setoption name Threads value ${threads}`); p.send('isready'); await p.waitFor((l) => l === 'readyok', 60000); w.threads = threads; }
     p.send('ucinewgame'); p.send(`setoption name MultiPV value ${job.multipv}`);
     p.send(`position fen ${job.fen}`);
     const lines = new Map();
@@ -170,14 +201,17 @@ class EngineManager {
   }
 
   #scheduleIdle() {
-    clearTimeout(this.idleTimer);
-    // Free the engine's memory after 5 quiet minutes.
-    this.idleTimer = setTimeout(() => { if (!this.busy && !this.queue.length) { this.proc?.kill(); this.proc = null; } }, 5 * 60 * 1000);
+    clearTimeout(this.idleTimer); clearTimeout(this.trimTimer);
+    // Soon after the work stops keep just one engine warm, so the AI model is not squeezed by idle engines.
+    this.trimTimer = setTimeout(() => { if (!this.busy && !this.queue.length) { const keep = this.workers.find((w) => !w.proc.dead); this.workers.filter((w) => w !== keep).forEach((w) => w.proc.kill()); this.workers = keep ? [keep] : []; } }, 30 * 1000);
+    this.trimTimer.unref?.();
+    // Free the engines' memory after 5 quiet minutes.
+    this.idleTimer = setTimeout(() => { if (!this.busy && !this.queue.length) this.#killAll(); }, 5 * 60 * 1000);
     this.idleTimer.unref?.();
   }
   pendingBackground() { return this.queue.filter((j) => j.priority === 'background').length; }
   kick() { this.#pump(); }
-  shutdown() { clearTimeout(this.idleTimer); this.proc?.kill(); this.proc = null; }
+  shutdown() { clearTimeout(this.idleTimer); clearTimeout(this.trimTimer); this.#killAll(); }
 }
 
 export const engine = new EngineManager();

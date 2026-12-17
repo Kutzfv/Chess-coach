@@ -5,11 +5,11 @@ const LABEL_COLOR = { blunder: '#ff6b6b', mistake: '#f59e4b', inaccuracy: '#f1d0
 const GLYPH = { blunder: '??', mistake: '?', inaccuracy: '?!' };
 
 /** Evaluation graph: White's winning chances (0-100) after each move. */
-export function evalGraph(host, { series, moves, mine, turning = [], onSeek, getCurrent }) {
+export function evalGraph(host, { series, moves, mine, turning = [], onSeek, getCurrent, compact = false }) {
   host.classList.add('evalgraph');
   host.innerHTML = '<svg role="img" aria-label="Evaluation graph. Use the move list for the same information as a table."></svg><div class="eg-tip" hidden></div>';
   const svg = host.querySelector('svg'), tip = host.querySelector('.eg-tip');
-  const H = 150, PAD = { l: 8, r: 78, t: 22, b: 8 };
+  const H = compact ? 84 : 150, PAD = compact ? { l: 4, r: 4, t: 20, b: 6 } : { l: 8, r: 78, t: 22, b: 8 };
   let W = 600, hover = null, dragging = false;
   const n = series.length - 1;
   const x = (i) => PAD.l + (i / Math.max(1, n)) * (W - PAD.l - PAD.r);
@@ -33,19 +33,19 @@ export function evalGraph(host, { series, moves, mine, turning = [], onSeek, get
     const phases = phaseSpans();
     svg.innerHTML = `
       <defs><clipPath id="egUp"><rect x="0" y="0" width="${W}" height="${mid}"/></clipPath><clipPath id="egDn"><rect x="0" y="${mid}" width="${W}" height="${H}"/></clipPath></defs>
-      ${phases.map((p, i) => `${i ? `<line x1="${x(p.from)}" x2="${x(p.from)}" y1="${PAD.t - 6}" y2="${H - PAD.b}" stroke="#25403a" stroke-dasharray="2 4"/>` : ''}
-        <text x="${x(p.from) + 6}" y="13" fill="#7a9186" font-size="11.5" font-family="Instrument Sans Variable, sans-serif">${{ opening: 'Opening', middlegame: 'Middlegame', endgame: 'Endgame' }[p.name] || ''}</text>`).join('')}
-      <line x1="${PAD.l}" x2="${W - PAD.r}" y1="${mid}" y2="${mid}" stroke="#34554c" stroke-width="1"/>
-      <path d="${area}" fill="#f2eee1" fill-opacity=".16" clip-path="url(#egUp)"/><path d="${area}" fill="#6cc4ff" fill-opacity=".13" clip-path="url(#egDn)"/>
-      <path d="${line}" fill="none" stroke="#f2eee1" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-      ${turning.map((t) => `<g><line x1="${x(t)}" x2="${x(t)}" y1="${PAD.t - 2}" y2="${H - PAD.b}" stroke="#e3b65b" stroke-opacity=".55"/><path d="M${x(t)},${PAD.t - 8} l5,5 l-5,5 l-5,-5z" fill="#e3b65b" stroke="#0c1a16" stroke-width="1.5"/></g>`).join('')}
-      ${moves.filter((m) => LABEL_COLOR[m.label] && (!mine || m.color === mine)).map((m) => `<circle cx="${x(m.ply)}" cy="${y(series[m.ply])}" r="4.5" fill="${LABEL_COLOR[m.label]}" stroke="#0c1a16" stroke-width="2"/>`).join('')}
-      <line x1="${x(cur)}" x2="${x(cur)}" y1="${PAD.t - 6}" y2="${H - PAD.b}" stroke="#e3b65b" stroke-width="2"/>
-      <circle cx="${x(cur)}" cy="${y(series[cur])}" r="5.5" fill="#e3b65b" stroke="#0c1a16" stroke-width="2.5"/>
-      ${hover != null ? `<line x1="${x(hover)}" x2="${x(hover)}" y1="${PAD.t - 6}" y2="${H - PAD.b}" stroke="#a1b4aa" stroke-opacity=".6"/>` : ''}
-      <text x="${W - PAD.r + 10}" y="${y(100) + 11}" fill="#a1b4aa" font-size="11.5">White better</text>
-      <text x="${W - PAD.r + 10}" y="${y(0) - 2}" fill="#a1b4aa" font-size="11.5">Black better</text>
-      <text x="${W - PAD.r + 10}" y="${mid + 4}" fill="#7a9186" font-size="11">Even</text>`;
+      ${phases.map((p, i) => `${i ? `<line x1="${x(p.from)}" x2="${x(p.from)}" y1="${PAD.t - 6}" y2="${H - PAD.b}" stroke="#2e2e2e" stroke-dasharray="2 4"/>` : ''}
+        <text x="${x(p.from) + 6}" y="13" fill="#78766d" font-size="11.5" font-family="Instrument Sans Variable, sans-serif">${{ opening: 'Opening', middlegame: 'Middlegame', endgame: 'Endgame' }[p.name] || ''}</text>`).join('')}
+      <line x1="${PAD.l}" x2="${W - PAD.r}" y1="${mid}" y2="${mid}" stroke="#333333" stroke-width="1"/>
+      <path d="${area}" fill="#f5f2e8" fill-opacity=".16" clip-path="url(#egUp)"/><path d="${area}" fill="#6cc4ff" fill-opacity=".13" clip-path="url(#egDn)"/>
+      <path d="${line}" fill="none" stroke="#f5f2e8" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+      ${turning.map((t) => `<g><line x1="${x(t)}" x2="${x(t)}" y1="${PAD.t - 2}" y2="${H - PAD.b}" stroke="var(--brass)" stroke-opacity=".55"/><path d="M${x(t)},${PAD.t - 8} l5,5 l-5,5 l-5,-5z" fill="var(--brass)" stroke="#0b0b0b" stroke-width="1.5"/></g>`).join('')}
+      ${moves.filter((m) => LABEL_COLOR[m.label] && (!mine || m.color === mine)).map((m) => `<circle cx="${x(m.ply)}" cy="${y(series[m.ply])}" r="4.5" fill="${LABEL_COLOR[m.label]}" stroke="#0b0b0b" stroke-width="2"/>`).join('')}
+      <line x1="${x(cur)}" x2="${x(cur)}" y1="${PAD.t - 6}" y2="${H - PAD.b}" stroke="var(--brass)" stroke-width="2"/>
+      <circle cx="${x(cur)}" cy="${y(series[cur])}" r="5.5" fill="var(--brass)" stroke="#0b0b0b" stroke-width="2.5"/>
+      ${hover != null ? `<line x1="${x(hover)}" x2="${x(hover)}" y1="${PAD.t - 6}" y2="${H - PAD.b}" stroke="#aaa79c" stroke-opacity=".6"/>` : ''}
+      ${compact ? '' : `<text x="${W - PAD.r + 10}" y="${y(100) + 11}" fill="#aaa79c" font-size="11.5">White better</text>
+      <text x="${W - PAD.r + 10}" y="${y(0) - 2}" fill="#aaa79c" font-size="11.5">Black better</text>
+      <text x="${W - PAD.r + 10}" y="${mid + 4}" fill="#78766d" font-size="11">Even</text>`}`;
   }
 
   const idxAt = (e) => { const r = svg.getBoundingClientRect(); return Math.max(0, Math.min(n, Math.round(((e.clientX - r.left - PAD.l) / (r.width - PAD.l - PAD.r)) * n))); };
@@ -67,7 +67,7 @@ export function evalGraph(host, { series, moves, mine, turning = [], onSeek, get
 }
 
 /** Small sparkline-style line chart used on the dashboard (values: [{x:label, y:number}]). */
-export function lineChart(host, { points, yLabel = '', color = '#e3b65b', height = 220, invert = false, avgLine = null, zero = true, fmt = (v) => v.toFixed(1) }) {
+export function lineChart(host, { points, yLabel = '', color = 'var(--brass)', height = 220, invert = false, avgLine = null, zero = true, fmt = (v) => v.toFixed(1) }) {
   host.classList.add('linechart');
   host.innerHTML = '<svg></svg><div class="eg-tip" hidden></div>';
   const svg = host.querySelector('svg'), tip = host.querySelector('.eg-tip');
@@ -83,13 +83,13 @@ export function lineChart(host, { points, yLabel = '', color = '#e3b65b', height
     const path = points.map((p, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(p.y).toFixed(1)}`).join('');
     const xl = [0, Math.floor((points.length - 1) / 2), points.length - 1].filter((v, i, a) => a.indexOf(v) === i);
     svg.innerHTML = `
-      ${ticks.map((t) => `<line x1="${PAD.l}" x2="${W - PAD.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="#1b312c"/><text x="${PAD.l - 8}" y="${Y(t) + 4}" text-anchor="end" fill="#7a9186" font-size="11">${Number.isInteger(t) ? t : t.toFixed(1)}</text>`).join('')}
-      ${avgLine != null ? `<line x1="${PAD.l}" x2="${W - PAD.r}" y1="${Y(avgLine)}" y2="${Y(avgLine)}" stroke="#7a9186" stroke-dasharray="3 5"/><text x="${W - PAD.r}" y="${Y(avgLine) - 6}" text-anchor="end" fill="#a1b4aa" font-size="11.5">Average ${avgLine.toFixed(1)}</text>` : ''}
+      ${ticks.map((t) => `<line x1="${PAD.l}" x2="${W - PAD.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="#1f1f1f"/><text x="${PAD.l - 8}" y="${Y(t) + 4}" text-anchor="end" fill="#78766d" font-size="11">${Number.isInteger(t) ? t : t.toFixed(1)}</text>`).join('')}
+      ${avgLine != null ? `<line x1="${PAD.l}" x2="${W - PAD.r}" y1="${Y(avgLine)}" y2="${Y(avgLine)}" stroke="#78766d" stroke-dasharray="3 5"/><text x="${W - PAD.r}" y="${Y(avgLine) - 6}" text-anchor="end" fill="#aaa79c" font-size="11.5">Average ${avgLine.toFixed(1)}</text>` : ''}
       <path d="${path}L${X(points.length - 1)},${Y(lo)}L${X(0)},${Y(lo)}Z" fill="${color}" fill-opacity=".10"/>
       <path d="${path}" fill="none" stroke="${color}" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="round"/>
-      ${points.length <= 40 ? points.map((p, i) => `<circle cx="${X(i)}" cy="${Y(p.y)}" r="3.5" fill="${color}" stroke="#122320" stroke-width="2"/>`).join('') : ''}
-      ${hov != null ? `<line x1="${X(hov)}" x2="${X(hov)}" y1="${PAD.t}" y2="${H - PAD.b}" stroke="#a1b4aa" stroke-opacity=".5"/><circle cx="${X(hov)}" cy="${Y(points[hov].y)}" r="6" fill="${color}" stroke="#122320" stroke-width="2.5"/>` : ''}
-      ${xl.map((i) => `<text x="${X(i)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === points.length - 1 ? 'end' : 'middle'}" fill="#7a9186" font-size="11.5">${esc(points[i].x)}</text>`).join('')}`;
+      ${points.length <= 40 ? points.map((p, i) => `<circle cx="${X(i)}" cy="${Y(p.y)}" r="3.5" fill="${color}" stroke="#141414" stroke-width="2"/>`).join('') : ''}
+      ${hov != null ? `<line x1="${X(hov)}" x2="${X(hov)}" y1="${PAD.t}" y2="${H - PAD.b}" stroke="#aaa79c" stroke-opacity=".5"/><circle cx="${X(hov)}" cy="${Y(points[hov].y)}" r="6" fill="${color}" stroke="#141414" stroke-width="2.5"/>` : ''}
+      ${xl.map((i) => `<text x="${X(i)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === points.length - 1 ? 'end' : 'middle'}" fill="#78766d" font-size="11.5">${esc(points[i].x)}</text>`).join('')}`;
     svg._X = X;
   }
   svg.addEventListener('pointermove', (e) => {

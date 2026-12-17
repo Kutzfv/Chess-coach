@@ -24,16 +24,18 @@ export const STATIC_DATA_DIR = path.join(ROOT, 'static-data');
 for (const d of [DATA_DIR, GAMES_DIR, BACKUP_DIR, EXPORT_DIR]) fs.mkdirSync(d, { recursive: true });
 
 export const DEFAULT_SETTINGS = {
-  username: 'TheChongus',
+  username: '', // belongs to the active account (see accounts.js); empty until you type it on the welcome screen
   mode: 'full', // full | standard | lite
   onboarded: false,
   modeChosen: false, // true when the installer already picked a mode for this PC
   syncOnLaunch: true,
   autoAnalyze: true,
   autoAnalyzeLimit: 20, // newest games analysed automatically after a sync
-  boardTheme: 'ink',
+  boardTheme: 'onyx',
+  backgroundOn: true, // the moving wind background
+  uiTheme: 'gold', // app colours: gold | jade | walnut | slate | midnight | rose | paper
   pieceAnimation: true,
-  soundOn: false,
+  soundOn: true,
   ollamaUrl: 'http://127.0.0.1:11434',
   aiEnabled: true,
   aiModelOverride: '', // empty = use the model recommended for the mode

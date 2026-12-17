@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { all, get, run, tx } from './db.js';
-import { GAMES_DIR } from './config.js';
+import { gamesDir } from './accounts.js';
 
 const SORTS = {
   date: 'COALESCE(end_time, date)', opponent: 'lower(opponent)', result: 'result', color: 'my_color', time: 'tc_class',
@@ -95,6 +95,6 @@ export function deleteGame(id, { deleteFile = false } = {}) {
   const g = get('SELECT file FROM games WHERE id = ?', id);
   if (!g) return false;
   run('DELETE FROM games WHERE id = ?', id);
-  if (deleteFile && g.file) { try { fs.unlinkSync(path.join(GAMES_DIR, path.basename(g.file))); } catch { /* already gone */ } }
+  if (deleteFile && g.file) { try { fs.unlinkSync(path.join(gamesDir(), path.basename(g.file))); } catch { /* already gone */ } }
   return true;
 }

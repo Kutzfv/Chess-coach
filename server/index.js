@@ -1,6 +1,7 @@
 // Entry point: node server/index.js
 import { createApp } from './app.js';
-import { PORT, HOST, GAMES_DIR } from './config.js';
+import { PORT, HOST } from './config.js';
+import { gamesDir } from './accounts.js';
 import { startWatcher, syncChessCom } from './import.js';
 import { getSettings } from './db.js';
 
@@ -10,7 +11,7 @@ const server = app.listen(PORT, HOST, () => {
   console.log('');
   console.log('  Chess Coach is running.');
   console.log(`  Open:  http://${HOST}:${PORT}`);
-  console.log(`  Games folder: ${GAMES_DIR}`);
+  console.log(`  Games folder: ${gamesDir()}`);
   console.log('  (Leave this window open. Close it to stop the app.)');
   console.log('');
 });

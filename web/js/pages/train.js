@@ -5,6 +5,7 @@ import { state, go } from '../app.js';
 import { createBoard, applyTheme, arrow } from '../board.js';
 import { Chess } from 'chess.js';
 import { BANDS } from '/shared/puzzlebands.js';
+import { play, playMove, playLater } from '../sound.js';
 
 const whyLabel = { review: 'Coming back', new: 'New', extra: 'Extra' };
 
@@ -80,11 +81,13 @@ async function session(view, theme) {
     try { r = await api.post('/api/training/answer', { puzzleId: p.id, answer, seconds: (Date.now() - t0) / 1000, hintsUsed: hints }); }
     catch (e) { answered = false; toast(e.message, 'err'); return; }
     p._ok = r.correct; if (r.correct) right++; else missed.push(p);
+    if (r.correct) playLater('correct', p.kind === 'move' && answer ? 150 : 0); else if (answer) play('wrong');   // "Show me" is not a mistake, so no buzz
     const turn = new Chess(p.fen).turn() === 'w' ? 'white' : 'black';
     const sol = r.solution[0];
     if (r.correct && p.kind === 'move' && answer) { // show the position after the move you played
       const c = new Chess(p.fen); const mv = c.move({ from: answer.slice(0, 2), to: answer.slice(2, 4), promotion: answer[4] });
       board.show(c.fen(), { orientation: turn, lastMove: [mv.from, mv.to], interactive: false, shapes: [], animate: false });
+      playMove(mv.san);
     } else board.show(p.fen, { orientation: turn, interactive: false, shapes: p.kind === 'choose' ? (p.move ? [arrow(p.move, 'line')] : []) : [arrow(sol, 'best')], animate: false });
     const first = answer && p.kind === 'move' ? answer : null;
     const lastP = i === P.length - 1;
@@ -101,7 +104,7 @@ async function session(view, theme) {
   }
   async function playLine(fen, ucis, turn) {
     const c = new Chess(fen); board.show(fen, { orientation: turn, interactive: false, animate: false });
-    for (const u of ucis.slice(0, 6)) { await new Promise((r) => (timer = setTimeout(r, 900))); if (!$('#tboard')) return; let m; try { m = c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }); } catch { return; } board.show(c.fen(), { lastMove: [m.from, m.to], orientation: turn, interactive: false, animate: true }); }
+    for (const u of ucis.slice(0, 6)) { await new Promise((r) => (timer = setTimeout(r, 900))); if (!$('#tboard')) return; let m; try { m = c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }); } catch { return; } board.show(c.fen(), { lastMove: [m.from, m.to], orientation: turn, interactive: false, animate: true }); playMove(m.san); }
   }
   function onMove({ from, to, promotion }) { if (!answered && P[i].kind === 'move') submit(from + to + (promotion || '')); }
   function next() { if (i >= P.length - 1) return finish(); i++; show(); }

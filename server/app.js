@@ -2,14 +2,18 @@
 import express from 'express';
 import path from 'node:path';
 import fs from 'node:fs';
-import { ROOT, WEB_DIR, SHARED_DIR, PORT, HOST, GAMES_DIR } from './config.js';
+import { ROOT, WEB_DIR, SHARED_DIR, PORT, HOST, DATA_DIR } from './config.js';
+import { gamesDir } from './accounts.js';
+import { SOUND_NAMES } from '../shared/sounds.js';
 import { getSettings, setSettings, getKV, get, all } from './db.js';
 import { sseHandler } from './events.js';
 import { listGames, libraryFacets, getGame, patchGame, deleteGame } from './library.js';
 import { importPgnText, syncChessCom, isSyncing, findFinishedChessComGame, ImportError } from './import.js';
 import { registerRoutes } from './routes.js';
+import { registerAccountRoutes } from './accountmgr.js';
 
 const nm = (p) => path.join(ROOT, 'node_modules', p);
+const SOUNDS_DIR = path.join(DATA_DIR, 'sounds');   // inside data/, which git ignores
 
 export function createApp() {
   const app = express();
@@ -45,6 +49,7 @@ export function createApp() {
   app.use('/vendor/fonts/bricolage', express.static(nm('@fontsource-variable/bricolage-grotesque')));
   app.use('/vendor/fonts/instrument', express.static(nm('@fontsource-variable/instrument-sans')));
   app.use('/shared', express.static(SHARED_DIR));
+  app.use('/user-sounds', express.static(SOUNDS_DIR));
   app.use(express.static(WEB_DIR, { extensions: ['html'] }));
 
   // ---- Core API
@@ -82,7 +87,13 @@ export function createApp() {
       res.status(e instanceof ImportError ? 502 : 500).json({ error: e.message, code: e.code });
     }
   });
-  app.get('/api/import/status', (req, res) => res.json({ syncing: isSyncing(), lastSync: getKV('lastSync'), gamesDir: GAMES_DIR, extensionDir: path.join(ROOT, 'extension') }));
+  app.get('/api/import/status', (req, res) => res.json({ syncing: isSyncing(), lastSync: getKV('lastSync'), gamesDir: gamesDir(), soundsDir: SOUNDS_DIR, extensionDir: path.join(ROOT, 'extension') }));
+  // Your own sound files (optional): only the known names, in data/sounds, are listed and served.
+  app.get('/api/sounds', (req, res) => {
+    const out = {};
+    try { for (const f of fs.readdirSync(SOUNDS_DIR)) { const m = /^([a-z]+)\.(mp3|wav|ogg|m4a)$/i.exec(f); if (m && SOUND_NAMES.includes(m[1].toLowerCase())) out[m[1].toLowerCase()] = '/user-sounds/' + encodeURIComponent(f); } } catch { /* no folder yet */ }
+    res.json(out);
+  });
 
   // ---- Browser extension (finished games only; being in the archive proves it)
   app.get('/api/extension/hello', (req, res) => res.json({ ok: true, app: 'chess-coach' }));
@@ -100,6 +111,7 @@ export function createApp() {
   });
 
   registerRoutes(app);
+  registerAccountRoutes(app);
 
   app.use('/api', (req, res) => res.status(404).json({ error: 'Unknown API endpoint.' }));
   app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars

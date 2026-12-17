@@ -22,6 +22,16 @@ function terminalScore(fen) {
   if (c.isDraw() || c.isStalemate() || c.isInsufficientMaterial() || c.isThreefoldRepetition()) return { type: 'cp', value: 0, terminal: 'draw' };
   return null;
 }
+/** Run fn(item, index) for every item with up to `limit` in flight at once; stops handing out work after the first failure. */
+async function forEachParallel(items, limit, fn) {
+  let next = 0, failed = false;
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (!failed && next < items.length) {
+      const i = next++;
+      try { await fn(items[i], i); } catch (e) { failed = true; throw e; }
+    }
+  }));
+}
 const whiteWin = (score) => winPercent(score);                 // White's win chance
 const moverWin = (score, color) => (color === 'white' ? whiteWin(score) : 100 - whiteWin(score));
 
@@ -35,17 +45,18 @@ export async function analyzeGame(gameId, { onProgress, shouldAbort } = {}) {
   const fens = [parsed.startFen, ...parsed.plies.map((p) => p.fenAfter)];
 
   // ---- 1. evaluate every position once
-  const pos = [];
-  for (let i = 0; i < fens.length; i++) {
+  // The positions are independent, so the engine pool works on several at the same time.
+  const pos = new Array(fens.length); let doneCount = 0;
+  await forEachParallel(fens, engine.parallelism(), async (fen, i) => {
     if (shouldAbort?.()) throw new Error('cancelled');
-    const term = terminalScore(fens[i]);
-    if (term) pos.push({ score: term, lines: [], best: null });
+    const term = terminalScore(fen);
+    if (term) pos[i] = { score: term, lines: [], best: null };
     else {
-      const r = await engine.analyse(fens[i], { depth: cfg.depth, movetime: cfg.movetime, multipv: 1, priority: 'background' });
-      pos.push({ score: r.lines[0]?.score || { type: 'cp', value: 0 }, lines: r.lines, best: r.best });
+      const r = await engine.analyse(fen, { depth: cfg.depth, movetime: cfg.movetime, multipv: 1, priority: 'background' });
+      pos[i] = { score: r.lines[0]?.score || { type: 'cp', value: 0 }, lines: r.lines, best: r.best };
     }
-    onProgress?.({ done: i + 1, total: fens.length + 1, stage: 'positions' });
-  }
+    onProgress?.({ done: ++doneCount, total: fens.length + 1, stage: 'positions' });
+  });
 
   // ---- 2. label every move
   const rows = parsed.plies.map((p, idx) => {
@@ -63,13 +74,11 @@ export async function analyzeGame(gameId, { onProgress, shouldAbort } = {}) {
 
   // ---- 3. second opinions (several lines) where a player went wrong, so we can suggest alternatives
   const study = mine ? rows.filter((r) => r.color === mine) : rows;
-  for (const r of study) {
-    if (r.label === 'inaccuracy' || r.label === 'mistake' || r.label === 'blunder') {
-      if (shouldAbort?.()) throw new Error('cancelled');
-      const res = await engine.analyse(r.fenBefore, { depth: cfg.depth, movetime: cfg.movetime * 2, multipv: cfg.multipv, priority: 'background' });
-      if (res.lines.length) r.linesBefore = res.lines;
-    }
-  }
+  await forEachParallel(study.filter((r) => r.label === 'inaccuracy' || r.label === 'mistake' || r.label === 'blunder'), engine.parallelism(), async (r) => {
+    if (shouldAbort?.()) throw new Error('cancelled');
+    const res = await engine.analyse(r.fenBefore, { depth: cfg.depth, movetime: cfg.movetime * 2, multipv: cfg.multipv, priority: 'background' });
+    if (res.lines.length) r.linesBefore = res.lines;
+  });
   onProgress?.({ done: fens.length, total: fens.length + 1, stage: 'explaining' });
 
   // ---- 4. explanations (board logic + Stockfish lines)

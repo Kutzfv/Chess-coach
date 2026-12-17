@@ -4,6 +4,7 @@ import { html, mount, $, icon, toast } from '../ui.js';
 import { api } from '../api.js';
 import { state } from '../app.js';
 import { createBoard, applyTheme } from '../board.js';
+import { play, playMove, playLater } from '../sound.js';
 import { BANDS } from '/shared/puzzlebands.js';
 import { Chess } from 'chess.js';
 
@@ -61,15 +62,18 @@ export default function render(view, bandKey) {
     if (busy || over) return; busy = true;
     let r; try { r = await api.post('/api/puzzles/check', { id: P.id, step, move }); } catch (e) { busy = false; toast(e.message, 'err'); reset(); return; }
     if (!alive) return;
-    if (!r.correct) { row = 0; reset(); busy = false; playing({ kind: 'bad', text: 'Not quite', sub: 'That is not the best move here. Try again, as many times as you like.' }); return; }
+    if (!r.correct) { row = 0; play('wrong'); reset(); busy = false; playing({ kind: 'bad', text: 'Not quite', sub: 'That is not the best move here. Try again, as many times as you like.' }); return; }
     const mv = chess.move(uci(move)); lastMove = [mv.from, mv.to];
     board.show(chess.fen(), { orientation: side(), interactive: false, lastMove, animate: true });
+    playMove(mv.san);
     if (r.reply) {
+      playLater('correct', 150);
       await sleep(450); if (!alive) return;
       const rp = chess.move(uci(r.reply.uci)); lastMove = [rp.from, rp.to];
       board.show(chess.fen(), { orientation: side(), interactive: side(), lastMove, animate: true });
+      playMove(rp.san);
       step++; hintLevel = 0; hintTexts = []; busy = false; playing({ kind: 'ok', text: 'Correct!', sub: `${r.reply.san} was the reply. Keep going.` });
-    } else { solved++; row++; finish({ kind: 'ok', text: 'Solved!', sub: r.tags?.length ? `Ideas in this puzzle: ${r.tags.join(', ')}.` : '' }); }
+    } else { solved++; row++; playLater('solved', 300); finish({ kind: 'ok', text: 'Solved!', sub: r.tags?.length ? `Ideas in this puzzle: ${r.tags.join(', ')}.` : '' }); }
   }
 
   function finish(msg) {
@@ -102,7 +106,7 @@ export default function render(view, bandKey) {
   async function watch() {                                    // plays the answer on the board; stops if you move on
     if (!solution || busy) return; busy = true; const mine = run;
     const c = new Chess(solution.fen); board.show(solution.fen, { orientation: side(), interactive: false, lastMove: solution.last || undefined, animate: false });
-    for (const m of solution.moves) { await sleep(900); if (!alive || mine !== run) return; const mv = c.move(uci(m.uci)); board.show(c.fen(), { orientation: side(), interactive: false, lastMove: [mv.from, mv.to], animate: true }); }
+    for (const m of solution.moves) { await sleep(900); if (!alive || mine !== run) return; const mv = c.move(uci(m.uci)); board.show(c.fen(), { orientation: side(), interactive: false, lastMove: [mv.from, mv.to], animate: true }); playMove(mv.san); }
     busy = false;
   }
 

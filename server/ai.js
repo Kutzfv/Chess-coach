@@ -81,9 +81,15 @@ export async function pullModel(name, onProgress) {
 }
 
 // ---------------------------------------------------------------- the coach's brief
+/** Describes the active account's level from their own games, so the same prompt suits a beginner or a stronger player you are studying. */
+function level() {
+  const r = get('SELECT ROUND(AVG(my_elo)) AS r FROM (SELECT my_elo FROM games WHERE my_elo IS NOT NULL ORDER BY date DESC, id DESC LIMIT 10)')?.r;
+  if (!r) return 'a newer player';
+  return `${r < 900 ? 'a beginner' : 'an improving player'} (recent games rated about ${r})`;
+}
 export function systemPrompt() {
   const s = getSettings(); const goals = all("SELECT text FROM memory WHERE kind IN ('goal','preference') ORDER BY pinned DESC, id DESC LIMIT 8").map((m) => '- ' + m.text);
-  return `You are the personal chess coach inside the Chess Coach app. You are talking to ${s.username || 'a beginner'}, a beginner (rated roughly 200 to 500) who plays on Chess.com.
+  return `You are the personal chess coach inside the Chess Coach app. You are talking to ${s.username || 'this player'}, ${level()} who plays on Chess.com.
 Be warm, encouraging, plain and short. No jargon. Prefer 3 to 6 short sentences, or a short list.
 
 HARD RULES
@@ -147,7 +153,7 @@ export const clearHistory = (thread = 'main') => run('DELETE FROM chat_messages 
 /** Answer one question. `emit` receives { type: 'token'|'tool'|'done'|'error', ... } events. */
 export async function ask(question, send, { thread = 'main' } = {}) {
   const st = await aiStatus({ fresh: true });
-  if (!st.enabled) throw Object.assign(new Error('Ask My Coach is off in Lite mode. Switch to Standard or Full in Settings to use it. Everything else in the app works without it.'), { code: 'ai_off' });
+  if (!st.enabled) throw Object.assign(new Error('Ask My Coach is switched off (it is always off in Lite mode). Switch to Standard or Full in Settings, or turn the AI on under Coach AI, to use it. Everything else in the app works without it.'), { code: 'ai_off' });
   if (!st.running) throw Object.assign(new Error('I cannot reach Ollama, the free program that runs the AI on your computer. Start Ollama (look for the llama icon) and try again.'), { code: 'no_ollama' });
   if (!st.hasModel) throw Object.assign(new Error(`The AI model "${st.model}" is not downloaded yet. Open Settings, choose Download, and try again.`), { code: 'no_model', model: st.model });
   clearTimeout(idleTimer);

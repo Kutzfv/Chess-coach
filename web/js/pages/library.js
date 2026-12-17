@@ -115,7 +115,7 @@ export default async function render(view) {
       const out = $('#addresult', m.el);
       try {
         const r = await api.post('/api/import/pgn', { pgn: text, source });
-        out.innerHTML = html`<div class="well" style="border-color:${r.added.length ? 'rgba(95,215,163,.4)' : 'var(--line)'}"><b>${plural(r.added.length, 'game')} added</b>${r.duplicates ? ` · ${r.duplicates} already saved` : ''}${r.rejected.map((x) => html`<div class="muted" style="margin-top:6px">${icon('alert')} ${x.label ? x.label + ': ' : ''}${x.reason}</div>`)}</div>`.toString();
+        out.innerHTML = html`<div class="well"><b>${plural(r.added.length, 'game')} added</b>${r.duplicates ? ` · ${r.duplicates} already saved` : ''}${r.rejected.map((x) => html`<div class="muted" style="margin-top:6px">${icon('alert')} ${x.label ? x.label + ': ' : ''}${x.reason}</div>`)}</div>`.toString();
         if (r.added.length) { toast(`Added ${plural(r.added.length, 'game')}.`, 'ok'); load(); refreshStatus(); }
       } catch (e) { out.innerHTML = errorBox('Could not add games', e.message).toString(); }
     }

@@ -36,7 +36,7 @@ async function loop() {
     await prepareForEngine().catch(() => {});
     emit('analysis', { gameId: job.id, stage: 'start' });
     try {
-      await analyzeGame(job.id, { onProgress: (p) => { running.done = p.done; running.total = p.total; emit('analysis', { gameId: job.id, ...p }); }, shouldAbort: () => abort });
+      await analyzeGame(job.id, { onProgress: (p) => { if (running?.id !== job.id) return; running.done = p.done; running.total = p.total; emit('analysis', { gameId: job.id, ...p }); }, shouldAbort: () => abort });
       emit('analysis', { gameId: job.id, stage: 'finished' });
     } catch (e) {
       if (e.message !== 'cancelled') { console.warn(`Review of game ${job.id} failed:`, e.message); errors.set(job.id, e.message); emit('analysis', { gameId: job.id, stage: 'error', message: e.message }); }

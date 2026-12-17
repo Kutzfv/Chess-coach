@@ -27,6 +27,18 @@ test('engine: MultiPV returns several lines, results are cached, finished positi
   assert.equal((await engine.analyse(fen, { depth: 10, multipv: 2 })).cached, true);
   const t = await engine.analyse('7k/5Q2/6K1/8/8/8/8/8 b - - 0 1', { depth: 5 }); assert.equal(t.terminal, true); assert.equal(t.best, null);
 });
+test('engine pool: positions searched at the same time give the same answers as one at a time', async () => {
+  const fens = ['r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3', 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1', '6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1', 'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4'];
+  const one = []; for (const f of fens) one.push(await engine.analyse(f, { depth: 8, useCache: false, priority: 'background' }));
+  const many = await Promise.all(fens.map((f) => engine.analyse(f, { depth: 8, useCache: false, priority: 'background' })));
+  assert.ok(engine.parallelism() >= 1);
+  many.forEach((r, k) => { assert.equal(r.fen, fens[k]); assert.equal(r.best, one[k].best); assert.deepEqual(r.lines[0].score, one[k].lines[0].score); });
+});
+test('engine pool: never zero engines, even in Full mode with almost no free memory', () => {
+  engine.shutdown(); // a cold start: no engines running yet
+  const real = os.freemem; os.freemem = () => 0; setSettings({ mode: 'full' });
+  try { assert.ok(engine.parallelism() >= 1); } finally { os.freemem = real; setSettings({ mode: 'lite' }); }
+});
 test('review of scholar\'s mate: Black\'s 3...Nf6?? is a blunder, the mating move is best, mate at the end is handled', async () => {
   const r = importPgnText(pgn('Alice', 'Bob', '1-0', '1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 4. Qxf7# 1-0', 'Alice won by checkmate'));
   const id = r.added[0];

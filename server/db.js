@@ -1,11 +1,9 @@
 // Local SQLite database (Node's built-in node:sqlite, so nothing to compile).
 import { DatabaseSync } from 'node:sqlite';
-import { DB_PATH, DEFAULT_SETTINGS } from './config.js';
+import { DEFAULT_SETTINGS } from './config.js';
+import { activeAccount, findAccount, setActiveId, dbFileOf, deviceSettings, patchDevice, renameActive } from './accounts.js';
 
-export const db = new DatabaseSync(DB_PATH);
-db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA synchronous = NORMAL;');
-
-db.exec(`
+const SCHEMA = `
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 
 CREATE TABLE IF NOT EXISTS games (
@@ -123,9 +121,30 @@ CREATE TABLE IF NOT EXISTS lessons (
   id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, body TEXT NOT NULL,
   game_ids TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
-`);
+`;
 
-db.exec("UPDATE games SET opening = NULL WHERE opening = 'Undefined'");
+/** Open (and if needed create) one account's database. */
+function openDb(account) {
+  const h = new DatabaseSync(dbFileOf(account));
+  h.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA synchronous = NORMAL;');
+  h.exec(SCHEMA);
+  h.exec("UPDATE games SET opening = NULL WHERE opening = 'Undefined'");
+  return h;
+}
+
+// `db` always points at the ACTIVE account's database. Switching accounts swaps what is behind it,
+// so no other file needs to know (every query goes through all/get/run/tx, which prepare per call).
+let handle = openDb(activeAccount());
+export const db = new Proxy({}, { get: (_, k) => { const v = handle[k]; return typeof v === 'function' ? v.bind(handle) : v; } });
+
+/** Make another account the active one. The caller makes sure nothing is writing (see switchAccount in accountmgr.js). */
+export function useAccount(id) {
+  const a = findAccount(id); if (!a) throw Object.assign(new Error('Unknown account.'), { code: 'unknown' });
+  const next = openDb(a);   // if this fails, nothing has changed
+  setActiveId(id);
+  const old = handle; handle = next;
+  try { old.close(); } catch { /* already closed */ }
+}
 
 // ---------- tiny helpers ----------
 export const all = (sql, ...p) => db.prepare(sql).all(...p);
@@ -136,22 +155,15 @@ export const tx = (fn) => {
   try { const r = fn(); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; }
 };
 
-export function getSettings() {
-  const out = { ...DEFAULT_SETTINGS };
-  for (const r of all('SELECT key, value FROM settings')) {
-    if (r.key.startsWith('kv:')) continue;
-    try { out[r.key] = JSON.parse(r.value); } catch { /* ignore corrupt value */ }
-  }
-  return out;
-}
+/** Settings: shared by every account, except the username, which belongs to the active account. */
+export function getSettings() { return { ...DEFAULT_SETTINGS, ...deviceSettings(), username: activeAccount().username }; }
 export function setSettings(patch) {
-  const allowed = Object.keys(DEFAULT_SETTINGS);
-  tx(() => {
-    for (const [k, v] of Object.entries(patch)) {
-      if (!allowed.includes(k)) continue;
-      run('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value', k, JSON.stringify(v));
-    }
-  });
+  const allowed = Object.keys(DEFAULT_SETTINGS); const device = {};
+  for (const [k, v] of Object.entries(patch)) {
+    if (!allowed.includes(k)) continue;
+    if (k === 'username') renameActive(String(v ?? '').trim().slice(0, 60)); else device[k] = v;
+  }
+  if (Object.keys(device).length) patchDevice(device);
   return getSettings();
 }
 export function getKV(key, fallback = null) {

@@ -21,17 +21,20 @@ function fmt(text) {
   return raw(out.join(''));
 }
 
+const hero = (compact) => html`<div class="coach-hero${compact ? ' compact' : ''}">${compact ? '' : html`<span class="coach-av" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 21h12v-2.200H6zM7.200 17.500h9.600L15.800 9H18V5.500h-2.200V7.500h-1.800V5.500h-2V7.500H10.200V5.500H8V7.500H6V9h2.200z"/></svg></span>`}<h1>Ask my coach</h1><p class="sub">A free AI that runs on this computer. It reads your reviewed games and asks Stockfish, and it should never guess.</p></div>`;
+
 export default async function render(view) {
   const ai = (await api.get('/api/status')).ai;
-  const head = html`<div class="page-head"><div><h1>Ask my coach</h1><div class="sub">A free AI that runs on this computer. It reads your reviewed games and asks Stockfish, and it should never guess.</div></div><span id="aibadge"></span></div>`;
+  const head = hero(false);
   if (!ai.enabled) {
-    mount(view, html`${head}<div class="panel stack" style="max-width:640px"><h2>Ask my coach is off in Lite mode</h2><p class="muted">Lite mode keeps your PC fast by leaving the AI out. Game reviews, the profile, training and the dashboard all work fully without it. If your computer can handle it, Standard mode adds a small AI model (${state.status?.mode === 'lite' ? '1.4 GB' : ''}) so you can ask questions in plain English.</p><div class="row"><a class="btn primary" href="#/settings">Choose a mode in Settings</a></div></div>`);
+    const lite = ai.mode === 'lite';
+    mount(view, html`<div class="coach-page center-all">${head}<div class="panel stack coach-card"><h2>${lite ? 'Ask my coach is off in Lite mode' : 'Ask my coach is switched off'}</h2><p class="muted">${lite ? 'Lite mode keeps your PC fast by leaving the AI out. Game reviews, the profile, training and the dashboard all work fully without it. If your computer can handle it, Standard mode adds a small AI model (about 1.4 GB) so you can ask questions in plain English.' : 'The AI helper is turned off in your settings. Game reviews, the profile, training and the dashboard all work fully without it. Turn it on under Coach AI in Settings to ask questions in plain English.'}</p><div class="row"><a class="btn primary" href="#/settings">${lite ? 'Choose a mode in Settings' : 'Open Settings'}</a></div></div></div>`);
     return;
   }
   if (!ai.running) {
-    mount(view, html`${head}<div class="panel stack" style="max-width:640px"><h2>The AI helper is not running</h2><p class="muted">Chess Coach uses <b>Ollama</b>, a free program that runs the AI on your own computer. Nothing is sent to the internet.</p>
-      <ol class="muted" style="margin:0;padding-left:20px;display:grid;gap:6px"><li>Install Ollama from <a href="https://ollama.com/download" target="_blank" rel="noopener">ollama.com/download</a> (free).</li><li>Open it once. Look for the llama icon near your clock.</li><li>Come back here and press the button.</li></ol>
-      <div class="row"><button class="btn primary" id="recheck">${icon('retry')} Check again</button></div></div>`);
+    mount(view, html`<div class="coach-page center-all">${head}<div class="panel stack coach-card"><h2>The AI helper is not running</h2><p class="muted">Chess Coach uses <b>Ollama</b>, a free program that runs the AI on your own computer. Nothing is sent to the internet.</p>
+      <ol class="muted steps-list"><li>Install Ollama from <a href="https://ollama.com/download" target="_blank" rel="noopener">ollama.com/download</a> (free).</li><li>Open it once. Look for the llama icon near your clock.</li><li>Come back here and press the button.</li></ol>
+      <div class="row"><button class="btn primary" id="recheck">${icon('retry')} Check again</button></div></div></div>`);
     $('#recheck').addEventListener('click', () => render(view)); return;
   }
   if (!ai.hasModel) return downloadView(view, head, ai);
@@ -40,10 +43,10 @@ export default async function render(view) {
 
 function downloadView(view, head, ai) {
   const pulling = ai.pull && !ai.pull.done;
-  mount(view, html`${head}<div class="panel stack" style="max-width:640px"><h2>One download first</h2>
+  mount(view, html`<div class="coach-page center-all">${head}<div class="panel stack coach-card"><h2>One download first</h2>
     <p class="muted">The AI model <b>${ai.model}</b> is not on your computer yet. It is a one-time download of about <b>${ai.modelSize || 'a few GB'}</b>. It is free, and it is stored on your computer only.</p>
     ${ai.pull?.error ? html`<div class="errbox" role="alert">${icon('alert')}<div><b>The download stopped</b>${ai.pull.error}</div></div>` : ''}
-    <div id="pullbox">${pulling ? progress(ai.pull) : html`<div class="row"><button class="btn primary" id="dl">${icon('download')} Download ${ai.modelSize || 'model'}</button><a class="btn ghost" href="#/settings">Pick another model</a></div>`}</div></div>`);
+    <div id="pullbox">${pulling ? progress(ai.pull) : html`<div class="row"><button class="btn primary" id="dl">${icon('download')} Download ${ai.modelSize || 'model'}</button><a class="btn ghost" href="#/settings">Pick another model</a></div>`}</div></div></div>`);
   const onAi = (e) => { const p = e.detail.pull; if (!p) return; if (p.done && !p.error) { window.removeEventListener('cc:ai', onAi); toast('Model downloaded.', 'ok'); render(view); } else if (p.error) { window.removeEventListener('cc:ai', onAi); render(view); } else mount($('#pullbox'), progress(p)); };
   window.addEventListener('cc:ai', onAi);
   $('#dl')?.addEventListener('click', async () => {
@@ -56,17 +59,17 @@ const progress = (p) => { const pc = p.total ? Math.round((p.completed / p.total
 
 async function chatView(view, head, ai) {
   const { messages } = await api.get('/api/coach/history');
-  mount(view, html`${head}
+  mount(view, html`<div class="coach-page">${hero(true)}
     <div class="chat">
       <div class="chat-log" id="log" role="log" aria-live="polite"></div>
       <form class="chat-form" id="form"><textarea class="input" id="q" rows="1" maxlength="2000" placeholder="Ask about your games, your habits, or a position…" aria-label="Your question"></textarea><button class="btn primary" id="send" type="submit">${icon('arrow')} Ask</button></form>
-      <div class="row spread dim" style="font-size:13px"><span>Model: ${ai.model}. ${ai.loaded ? 'Awake now. It goes to sleep after a quiet minute.' : 'Asleep. The first answer takes a little longer.'}</span><span class="row" style="gap:6px"><button class="btn ghost sm" id="unload">Unload AI now</button><button class="btn ghost sm" id="clear">Clear chat</button></span></div>
-    </div>`);
+      <div class="chat-foot"><span>Model: ${ai.model}. ${ai.loaded ? 'Awake now. It goes to sleep after a quiet minute.' : 'Asleep. The first answer takes a little longer.'}</span><span class="row" style="gap:6px"><button class="btn ghost sm" id="unload">Unload AI now</button><button class="btn ghost sm" id="clear">Clear chat</button></span></div>
+    </div></div>`);
   const log = $('#log'); let busy = false; let ctl = null;
   const bubble = (m) => html`<div class="msg ${m.role}"><div class="who">${m.role === 'user' ? 'You' : 'Coach'}</div><div class="body">${fmt(m.content)}</div>${m.meta ? extras(m.meta) : ''}</div>`;
   const draw = () => {
     mount(log, messages.length ? html`${messages.map(bubble)}` : html`<div class="chat-empty"><div class="art">${icon('coach')}</div><h3>Ask me anything about your chess</h3><p class="muted">I look at your reviewed games and Stockfish before I answer. If there is not enough data I will say so.</p><div class="chips">${STARTERS.map((s) => html`<button class="chip" data-starter="${s}">${s}</button>`)}</div></div>`);
-    log.scrollTop = log.scrollHeight;
+    log.scrollTop = messages.length ? log.scrollHeight : 0;   // an empty chat shows its intro from the top
   };
   draw();
   async function send(text) {

@@ -21,6 +21,7 @@ Chess Coach runs **on your own Windows PC**. It pulls in your finished Chess.com
 - **Player profile**: your recurring mistakes, strengths, openings and time habits, built from your games with links to the evidence. You can correct or delete anything.
 - **Training**: your own blunders become puzzles, plus 200+ drills (free pieces, mate in one, forks, pins, safe or not, basic checkmates), spaced repetition, a 10-minute daily session and a streak.
 - **Endless puzzles**: pick a difficulty (0–500 up to 2500–3000+) and keep going. Finish one and the next is already loaded. A wrong move says "Not quite" and lets you try again, as often as you like. **Hint** gives the idea, then the piece to move; **Show me** plays out the answer. 18,000 real, rated puzzles from the free Lichess puzzle collection; "difficulty" is the Lichess puzzle rating, which is not the same scale as a Chess.com rating.
+- **Sounds**: a click for every move, with different sounds for captures, castling, promotion, check and checkmate, plus a buzz for a wrong puzzle move and a chime when you solve one. They play while you step through a game review, explore moves, retry a mistake, and in every puzzle screen. Switch them off in **Settings → Board**, and press **Play a test** to hear all of them. The sounds are made inside the app (no sound files). To use your own sounds instead, put files named `move`, `capture`, `castle`, `promote`, `check`, `checkmate`, `correct`, `wrong` or `solved` (`.mp3`, `.wav`, `.ogg` or `.m4a`) in the `data/sounds` folder and reload. Any you leave out stay built in. `data` is never uploaded or committed.
 - **Progress**: blunders per game over time is the main number, with pieces lost, missed mates, accuracy, results, mistakes by game phase, time habits and your top three things to work on.
 - **Ask my coach** (optional): a free local AI that must look at your games and ask Stockfish, and whose moves are checked for legality and against Stockfish.
 - **Chrome extension** (optional): a "Review this game" button on finished Chess.com games.
@@ -36,7 +37,7 @@ Chess Coach runs **on your own Windows PC**. It pulls in your finished Chess.com
    - checks your PC and suggests **Full**, **Standard** or **Lite**. Press Enter to accept, or type 1, 2 or 3;
    - for Full and Standard, installs **Ollama** and downloads the **Qwen** AI model (5.2 GB for Full, 1.4 GB for Standard; this is the slow part);
    - puts a **Chess Coach** icon on your Desktop and Start menu.
-3. Press **Y** when it offers to open Chess Coach, type your Chess.com username, and press **Import my games**.
+3. Press **Y** when it offers to open Chess Coach, type your Chess.com username, and press **Import my games**. To add a friend, or a stronger player to study, open **Settings > Accounts**: each username keeps its own games, reviews and training, and you can switch between them.
 
 Next time, double-click the **Chess Coach** icon on your Desktop. A black window stays open while the app runs; close it to stop the app.
 
@@ -118,6 +119,6 @@ If you have the native `stockfish.exe` (from <https://stockfishchess.org/downloa
 
 ## Licences
 
-Chess Coach is GPL-3.0-or-later. It includes Stockfish (GPL-3), chessground and its piece set (GPL-3, from Lichess), `chess.js` (BSD) and the Bricolage Grotesque and Instrument Sans fonts (SIL OFL). The endless puzzles are a sample of the Lichess puzzle database, which is public domain (CC0). It does not use Chess.com artwork or branding.
+Chess Coach is GPL-3.0-or-later. It includes Stockfish (GPL-3), chessground and its piece set (GPL-3, from Lichess), `chess.js` (BSD) and the Bricolage Grotesque and Instrument Sans fonts (SIL OFL). The endless puzzles are a sample of the Lichess puzzle database, which is public domain (CC0). The moving background is a plain-JavaScript port of the "flow-field" background from Kokonut UI by @dorianbaffier (MIT licence, https://kokonutui.com). It does not use Chess.com artwork or branding.
 
 To refresh the puzzle bank (optional): download `lichess_db_puzzle.csv.zst` from <https://database.lichess.org/#puzzles> (about 300 MB), then run (needs Node.js 22.15 or newer) `node scripts/build-puzzle-bank.js path\to\lichess_db_puzzle.csv.zst`.
