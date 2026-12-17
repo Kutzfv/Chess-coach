@@ -4,11 +4,13 @@ import { api } from '../api.js';
 import { state, go } from '../app.js';
 import { createBoard, applyTheme, arrow } from '../board.js';
 import { Chess } from 'chess.js';
+import { BANDS } from '/shared/puzzlebands.js';
 
 const whyLabel = { review: 'Coming back', new: 'New', extra: 'Extra' };
 
 export default async function render(view, { query }) {
   applyTheme(state.settings.boardTheme);
+  if (query.band) return (await import('./puzzles.js')).default(view, query.band === 'any' ? null : query.band);
   if (query.theme || query.drill) return session(view, query.theme || query.drill);
   return hub(view);
 }
@@ -28,6 +30,8 @@ async function hub(view) {
       </div>
       <a class="btn primary lg" href="#/train?theme=mix">${icon('target')} ${S.today.solved ? 'Keep practising' : `Start today's ${S.goalMinutes}-minute session`}</a>
     </div>
+    <section class="panel" style="margin-top:18px"><div class="row spread wrap"><div><h2>Endless puzzles</h2><p class="muted" style="margin:4px 0 0">Pick a difficulty and keep going: as many tries, hints and fresh puzzles as you like. From the free Lichess puzzle collection.</p></div><a class="btn" href="#/train?band=any">${icon('target')} Surprise me</a></div>
+      <div class="row wrap" style="gap:8px;margin-top:14px">${BANDS.map((b) => html`<a class="btn" href="#/train?band=${b.key}" title="${b.blurb}">${b.label}</a>`)}</div></section>
     ${S.blunders.total ? html`<section class="panel row spread wrap" style="margin-top:18px"><div><h2>From your own games</h2><p class="muted" style="margin:4px 0 0">${plural(S.blunders.total, 'position')} where you went wrong, ready to try again. ${S.blunders.mastered} mastered.</p></div><a class="btn" href="#/train?theme=blunder">${icon('retry')} Practise my mistakes</a></section>` : ''}
     <div class="page-head" style="margin:30px 0 14px"><div><h2>Drills</h2><div class="sub">${totalPuz} positions checked by Stockfish. New levels unlock as you improve.</div></div></div>
     <div class="grid three drills">${S.themes.map((t) => html`<a class="drill panel" href="#/train?theme=${t.key}">
@@ -111,7 +115,7 @@ async function session(view, theme) {
     board.show('8/8/8/8/8/8/8/8 w - - 0 1', { interactive: false, animate: false });
     $('#tboard').style.opacity = '.25';
   }
-  view.addEventListener('click', (e) => {
+  const onClick = (e) => {
     const t = e.target;
     if (t.closest('[data-choice]')) return submit(t.closest('[data-choice]').dataset.choice);
     if (t.closest('#next')) return next();
@@ -123,7 +127,8 @@ async function session(view, theme) {
       else toast('No more hints. Try your best move, or press "Show me".', 'info');
       void turn;
     }
-  });
+  };
+  view.addEventListener('click', onClick);   // #view is shared by every page: remove this when the page is left
   show();
-  return { unmount() { document.removeEventListener('keydown', keyNext); clearTimeout(timer); board?.destroy(); } };
+  return { unmount() { view.removeEventListener('click', onClick); document.removeEventListener('keydown', keyNext); clearTimeout(timer); board?.destroy(); } };
 }

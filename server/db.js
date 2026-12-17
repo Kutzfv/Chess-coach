@@ -112,6 +112,7 @@ CREATE TABLE IF NOT EXISTS puzzle_progress (
   attempts INTEGER NOT NULL DEFAULT 0, correct INTEGER NOT NULL DEFAULT 0,
   last_result INTEGER, last_seen TEXT
 );
+CREATE TABLE IF NOT EXISTS puzzle_bank_seen (id TEXT PRIMARY KEY, band TEXT NOT NULL);   -- endless puzzles already shown
 CREATE TABLE IF NOT EXISTS training_days (day TEXT PRIMARY KEY, solved INTEGER NOT NULL DEFAULT 0, correct INTEGER NOT NULL DEFAULT 0, seconds INTEGER NOT NULL DEFAULT 0);
 
 CREATE TABLE IF NOT EXISTS chat_messages (
